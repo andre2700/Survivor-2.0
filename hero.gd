@@ -1,6 +1,12 @@
 extends Node3D
 class_name VeilHero
 const A=preload("res://art.gd")
+const GUARDIAN=preload("res://assets/Guardian_Mobile.glb")
+var generated_visual:=true
+var guardian_scene:Node3D
+var guardian_skeleton:Skeleton3D
+var guardian_player:AnimationPlayer
+var guardian_clip:=""
 var rig:Node3D
 var torso:Node3D
 var arm_l:Node3D
@@ -41,6 +47,9 @@ func build()->void:
 	runebright=energy.lightened(.32)
 	cloth_color=Color("#155c64") if loadout[2]==0 else Color("#873342")
 	rig=A.group(self)
+	if generated_visual:
+		build_generated(tier)
+		return
 	# Real articulated character proportions, sculpted individual armor parts.
 	torso=A.group(rig,Vector3(0,1.05,0))
 	A.loft(torso,Vector3.ZERO,[[-.20,.21,.16,0.],[-.05,.265,.20,0.],[.14,.27,.17,0.],[.37,.38,.22,0.],[.47,.32,.18,0.],[.55,.17,.13,0.]],black,0.,16)
@@ -182,10 +191,90 @@ func forge_weapon(g:Node3D,kind:int,tier:int)->void:
 			A.horn(g,[Vector3(0,.53,0),Vector3(.17*s,.81,0),Vector3(.29*s,1.13,0),Vector3(.15*s,1.39,0)],.055,trim,.52)
 		A.loft(g,Vector3(0,1.04,0),[[-.27,.01,.01,0],[-.12,.125,.12,0],[.1,.15,.135,0],[.32,0.01,0.01,0]],energy,.15,6,2.)
 		A.halo(g,Vector3(0,1.1,0),.85,Color(energy,.50))
+func select_visual(use_generated:bool)->void:
+	generated_visual=use_generated
+	build()
+func attach_generated(bone:String,origin:Vector3,scale_factor:float)->Node3D:
+	var idx=guardian_skeleton.find_bone(bone)
+	assert(idx>=0)
+	var socket=BoneAttachment3D.new()
+	socket.bone_name=bone
+	guardian_skeleton.add_child(socket)
+	var mount=Node3D.new()
+	socket.add_child(mount)
+	mount.transform=guardian_skeleton.get_bone_global_rest(idx).affine_inverse()*Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*scale_factor),origin)
+	return mount
+func build_generated(tier:int)->void:
+	guardian_scene=GUARDIAN.instantiate() as Node3D
+	rig.add_child(guardian_scene)
+	guardian_scene.scale=Vector3.ONE*2.0
+	guardian_skeleton=guardian_scene.find_child("Skeleton3D",true,false) as Skeleton3D
+	if guardian_skeleton==null:
+		guardian_skeleton=guardian_scene.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+	guardian_player=guardian_scene.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
+	guardian_clip=""
+	guardian_player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	for clip in ["Idle","Run"]:
+		guardian_player.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
+	var armor_mesh=guardian_scene.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+	var armor_mat=armor_mesh.get_active_material(0).duplicate() as StandardMaterial3D
+	armor_mat.albedo_color=[Color.WHITE,Color("#8edfd2"),Color("#e5b681")][tier]
+	armor_mesh.set_surface_override_material(0,armor_mat)
+	grip=attach_generated("Hand_R",Vector3(.240,.515,.014),.36)
+	# Grip attachment follows the imported hand bone instead of a static prop.
+	forge_weapon(grip,int(loadout[1]),tier)
+	var shield=attach_generated("Forearm_L",Vector3(-.221,.588,.080),.30)
+	shield.rotation.z=-.1
+	A.plate(shield,Vector3.ZERO,[[-.22,.28],[0,.35],[.22,.28],[.23,-.03],[.13,-.22],[0,-.35],[-.13,-.22],[-.23,-.03]],.11,trim,.60,.15,.025)
+	A.plate(shield,Vector3(0,0,.09),[[-.18,.24],[0,.3],[.18,.24],[.19,-.02],[.11,-.19],[0,-.30],[-.11,-.19],[-.19,-.02]],.08,steel_dark,.55,.17,.04)
+	A.sphere(shield,Vector3(0,.03,.18),Vector3(.044,.07,.03),energy,0.,1.8)
+	cape=null;cape_end=null;wing_l=null;wing_r=null
+	torso=attach_generated("Chest",Vector3(0,.78,-.09),.46)
+	if loadout[2]<2:
+		cape=A.group(torso,Vector3.ZERO)
+		A.cloth(cape,Vector3.ZERO,.29,.52,cloth_color,.25,4.)
+		cape_end=A.group(cape,Vector3(0,-.49,-.14))
+		A.cloth(cape_end,Vector3.ZERO,.36,.76,cloth_color,.50,4.)
+	else:
+		# The original independent wings are now attached to the new skeleton.
+		var wing_root=torso
+		torso=A.group(wing_root,Vector3(0,-.43,.24))
+		wing_l=make_wing(-1);wing_r=make_wing(1)
+		wing_l.scale=Vector3.ONE*.72;wing_r.scale=Vector3.ONE*.72
+	A.batch_parts(grip);A.batch_parts(shield);A.batch_parts(torso)
+	guardian_player.play("Idle")
+	guardian_player.advance(0.)
+	guardian_clip="Idle"
+func animate_generated(dt:float,moving:bool,direction:Vector2,preview:bool)->void:
+	time+=dt
+	if direction.length_squared()>.02 and not preview:rotation.y=lerp_angle(rotation.y,atan2(direction.x,direction.y),minf(1.,dt*15.))
+	if preview:rotation.y=lerp_angle(rotation.y,sin(time*.55)*.75,dt*2.)
+	var desired="Strike" if attack_time>0. else ("Run" if moving else "Idle")
+	if guardian_clip!=desired:
+		guardian_clip=desired
+		guardian_player.play(desired,.075)
+	guardian_player.advance(dt)
+	attack_time=maxf(0.,attack_time-dt)
+	if is_instance_valid(cape):
+		cape.rotation.x=-.13-sin(time*4)*.075-(.49 if moving else 0.)
+		cape_end.rotation.x=sin(time*5+.55)*.13-(.17 if moving else 0.)
+	if is_instance_valid(wing_l):
+		wing_l.rotation.y=-.25+sin(time*3.4)*.2
+		wing_r.rotation.y=.25-sin(time*3.4)*.2
+		wing_l.rotation.z=sin(time*3.4)*.1
+		wing_r.rotation.z=-sin(time*3.4)*.1
 func outfit(armor:int,weapon:int,back:int)->void:
 	loadout=[armor,weapon,back];build()
-func strike()->void:attack_time=.34
+func strike()->void:
+	attack_time=.36
+	if generated_visual and is_instance_valid(guardian_player):
+		guardian_clip="Strike"
+		guardian_player.stop()
+		guardian_player.play("Strike",.055)
 func animate(dt:float,moving:bool,direction:Vector2,preview:=false)->void:
+	if generated_visual:
+		animate_generated(dt,moving,direction,preview)
+		return
 	time+=dt;walk_phase+=dt*(10.25 if moving else 2.2)
 	if direction.length_squared()>.02 and not preview:rotation.y=lerp_angle(rotation.y,atan2(direction.x,direction.y),minf(1.,dt*15.))
 	if preview:rotation.y=lerp_angle(rotation.y,sin(time*.55)*.68,dt*2.)

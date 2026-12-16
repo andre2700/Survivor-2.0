@@ -145,6 +145,9 @@ func play_sound(id:String,vol:float=-17.)->void:
 			s.volume_db=vol
 			s.play()
 			return
+func toggle_hero_visual()->void:
+	hero.select_visual(not hero.generated_visual)
+	ui.refresh_gear()
 func cycle_gear(index:int)->void:
 	var lo=hero.loadout.duplicate()
 	lo[index]=(lo[index]+1)%3
@@ -645,6 +648,13 @@ func finish(won:bool)->void:
 	ui.show_result(won,kill_count,clock,level)
 	if not testing:music.stop()
 func self_test()->void:
+	assert(hero.generated_visual and hero.guardian_skeleton.get_bone_count()==19)
+	assert(hero.guardian_player.has_animation("Idle") and hero.guardian_player.has_animation("Run") and hero.guardian_player.has_animation("Strike"))
+	hero.animate(.12,true,Vector2(0,1))
+	assert(hero.guardian_clip=="Run")
+	hero.select_visual(false)
+	assert(not hero.generated_visual and is_instance_valid(hero.leg_l))
+	hero.select_visual(true)
 	# deterministic integration checks: arsenal, combat, loot, upgrade and boss victory path.
 	for i in range(3):hero.outfit(i,i,i)
 	assert(hero.loadout==[2,2,2])

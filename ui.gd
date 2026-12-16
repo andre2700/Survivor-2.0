@@ -29,6 +29,7 @@ var current_screen=""
 var objective:Label
 var menu_gear:Array[Button]=[]
 var menu_desc:Label
+var visual_btn:Button
 func _ready()->void:
 	root=Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -119,7 +120,8 @@ func show_menu()->void:
 	rect(180,203,360,1,Color("#ba9765"))
 	txt("A noite avança.",35,212,650,45,23,PALE,TITLE,HORIZONTAL_ALIGNMENT_CENTER)
 	txt("GUARDIÃO DO VÉU",30,695,660,51,30,PALE,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
-	txt("ARSENAL",36,752,648,35,17,GOLD,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	txt("ARSENAL",36,752,240,35,17,GOLD,BOLD)
+	visual_btn=btn("",287,745,397,43,func():game.toggle_hero_visual(),false,root,true)
 	panel(28,798,664,262,Color(.055,.10,.13,.95),Color("#59665d"),16)
 	var names=["ARMADURA","ARMA","ACESSÓRIO"]
 	for i in range(3):
@@ -130,11 +132,12 @@ func show_menu()->void:
 		menu_gear.append(b)
 		if i<2: rect(45,y+71,628,1,Color("#35464c"))
 	btn("ENTRAR NO SANTUÁRIO",28,1080,664,91,func():game.start_run(),true)
-	txt("3 MINUTOS   •   HORDA   •   CHEFE",0,1183,720,33,17,GOLD,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	txt("MODELO 3D: TRIPO AI · TESTE 0.3",0,1183,720,33,15,GOLD,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	txt("Arraste para mover   ·   Toque em esquiva",18,1221,684,38,17,MUTED,BODY,HORIZONTAL_ALIGNMENT_CENTER)
 	refresh_gear()
 func refresh_gear()->void:
 	if menu_gear.is_empty(): return
+	if is_instance_valid(visual_btn):visual_btn.text="NOVO MODELO  •  COMPARAR" if game.hero.generated_visual else "MODELO ANTERIOR  •  COMPARAR"
 	var choices=[["Aço lunar","Jade do Véu","Ouro crepuscular"],["Espada rúnica","Machado da guarda","Cajado de cristal"],["Capa esmeralda","Manto carmesim","Asas aurorais"]]
 	for i in range(3): menu_gear[i].text=choices[i][game.hero.loadout[i]]+"    ›"
 func show_hud()->void:

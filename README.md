@@ -66,3 +66,10 @@ Um projeto original de survival ARPG 3D estilizado, criado do zero. O Survivor a
 - Arena com textura original de laje gerada por imagem, detalhes de ruínas e brasas, novos shaders de efeitos translúcidos, números de dano e impacto.
 - Malhas opacas agrupadas por material e peças de animação, geometria reutilizada por família de inimigo; ajustes de câmera e interface mobile.
 - A imagem de textura é gerada por IA e não é um modelo 3D. Os modelos, animações e FX são autorais e construídos no Godot; esta versão continua sendo uma demonstração, não um jogo final.
+
+## 0.3 — prova de conceito de personagem com IA 3D
+- O Guardião novo usa uma malha real esculpida por reconstrução de uma referência original criada no ChatGPT. O modelo de origem foi gerado por Tripo AI (H2.5, plano gratuito), com 276.802 triângulos. A versão no jogo foi otimizada no Blender para 20.000 triângulos (redução de 92,8%), com um material PBR e mapas de cor, normal e rugosidade/metálico de 2048 × 2048 pixels.
+- Modelo rigado e animado no Blender, com 19 ossos, skinning e três clipes de teste (Idle, Run e Strike). Acessórios do protótipo anterior presos ao esqueleto do novo modelo; armas e acessórios continuam intercambiáveis. As três opções de armadura nesta malha alteram a cor, **não** separam placas. A separação futura requer malhas independentes para cada peça.
+- No arsenal, use **NOVO MODELO • COMPARAR** para alternar entre o modelo novo e o anterior. O combate, arena, inimigos, regras e progressão continuam iguais para permitir comparação visual.
+- O modelo de origem pertence à Tripo AI nos termos do plano gratuito; atribuição: **Tripo AI**, https://www.tripo3d.ai/. Esta é uma demonstração técnica; para um lançamento profissional, revisar os direitos de uso e obter modelos com licença apropriada. Não foi feita publicação no Creator Hub da Tripo.
+- Importação no Godot 4.8 e teste automatizado de integração executados. O aspecto dos modelos foi avaliado em renderizações Blender. Teste real de renderização, performance e sensação das animações no iPhone continua pendente; a movimentação e as poses são experimentais e ainda precisam de refinamento artístico.
