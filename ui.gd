@@ -131,9 +131,9 @@ func show_menu()->void:
 		var b=btn("",249,y,422,63,func():game.cycle_gear(index),false,root,true)
 		menu_gear.append(b)
 		if i<2: rect(45,y+71,628,1,Color("#35464c"))
-	btn("ENTRAR NO SANTUÁRIO",28,1080,664,91,func():game.start_run(),true)
-	txt("MODELO 3D: TRIPO AI · TESTE 0.3",0,1183,720,33,15,GOLD,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
-	txt("Arraste para mover   ·   Toque em esquiva",18,1221,684,38,17,MUTED,BODY,HORIZONTAL_ALIGNMENT_CENTER)
+	btn("ENTRAR NO SANTUÁRIO",28,1074,664,76,func():game.start_run(),true)
+	btn("TESTE DE HORDA  •  ATÉ 2.000",28,1160,664,61,func():get_tree().change_scene_to_file("res://benchmark.tscn"),false,root,true)
+	txt("Arraste para mover   ·   Toque em esquiva",18,1233,684,35,17,MUTED,BODY,HORIZONTAL_ALIGNMENT_CENTER)
 	refresh_gear()
 func refresh_gear()->void:
 	if menu_gear.is_empty(): return

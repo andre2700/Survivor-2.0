@@ -51,6 +51,9 @@ jobs:
       - name: Integration test
         run: |
           "$HOME/.local/bin/godot-veilfall" --headless --path . -- --self-test
+      - name: Horde benchmark integration test
+        run: |
+          timeout 60 "$HOME/.local/bin/godot-veilfall" --headless --path . benchmark.tscn -- --benchmark-test
       - name: Export single-threaded Web build
         run: |
           mkdir -p dist
