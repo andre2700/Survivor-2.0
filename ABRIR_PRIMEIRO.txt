@@ -1,0 +1,12 @@
+VEILFALL — O Último Santuário
+Demonstração 0.1
+
+1. Extraia a pasta inteira do ZIP.
+2. Baixe Godot 4.8 Standard em https://godotengine.org/download/
+3. Abra o Godot, escolha Importar e selecione o arquivo project.godot.
+4. Pressione F5 para jogar. Use WASD/setas ou arraste; espaço = esquiva.
+
+A tela inicial permite trocar armadura, arma e capa/asas.
+O chefe surge aos 110 segundos; derrote-o antes de 3 minutos.
+Os arquivos são um projeto Godot editável, não um APK ou .exe.
+Consulte README.md para detalhes e limitações.

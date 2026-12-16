@@ -1,3 +1,61 @@
-# Survivor 2.0 — VEILFALL
+# VEILFALL — O Último Santuário
+## Demonstração técnica 0.1 | Godot 4.8
 
-Novo projeto original em Godot para o desenvolvimento de um RPG de sobrevivência 3D. A versão Web será configurada para testes no iPhone pelo Safari.
+### Testar pelo iPhone
+A compilação Web é publicada pelo workflow **Web / GitHub Pages** em GitHub Actions. Acesse https://andre2700.github.io/Survivor-2.0/ após uma publicação bem-sucedida. O renderizador Compatibility e a exportação sem multithreading foram escolhidos para Safari. O funcionamento no iPhone precisa ser confirmado no aparelho.
+
+Um projeto original de survival ARPG 3D estilizado, criado do zero. O Survivor anterior foi utilizado somente como referência de gênero e design; nenhum de seus scripts ou sprites foi copiado e o repositório original não foi modificado.
+
+### Como executar no Windows, Linux ou macOS
+1. Instale o **Godot Engine 4.8** (edição Standard, sem .NET): https://godotengine.org/download/
+2. Extraia todo o arquivo ZIP para uma pasta comum.
+3. No Project Manager do Godot, clique em **Importar** e selecione `Veilfall_Demo/project.godot` da pasta extraída.
+4. Abra o projeto, aguarde a primeira importação de fontes e sons e pressione **F6** com a cena principal aberta, ou **F5** para iniciar o jogo.
+5. Na tela de arsenal, toque/clique em cada item para trocar o equipamento. São 27 combinações de três armaduras, três armas e três acessórios. Clique em **Entrar no Santuário**.
+
+### Controles
+- **WASD / setas**: mover o herói, ou pressione e arraste o cursor/toque na tela em uma direção.
+- **Espaço** ou botão **Esquiva**: movimento rápido e proteção breve.
+- **Esc**: pausa/continuar.
+- **1 / 2 / 3**: escolher uma bênção na tela de ascensão, ou clique/toque.
+- Ataque automático. Colete cristais de experiência e orbes de cura.
+- Após 110 segundos surge o Devorador do Véu. Derrote-o antes de 180 segundos.
+
+### Conteúdo
+- 1 herói modular 3D com três armaduras, espada, machado e cajado, duas capas e asas.
+- Equipamento visual independente com parâmetros de combate de demonstração.
+- Animações contínuas de corrida, ataque, idle, capa e asas geradas por transformações articuladas.
+- Uma arena de ruínas e floresta fantástica, três arquétipos de inimigo e um chefe.
+- Progressão durante a partida, seis bênçãos possíveis, dano, esquiva, coleta, cura, três ataques exclusivos, pulso de energia e efeitos.
+- Menu/arsenal, HUD, seleção de bênção, pausa, vitória e derrota em português; layout retrato com controles de teclado e toque.
+- Sons e ambiente sonoro sintetizados originalmente.
+- Reuso de malhas e materiais, pool de inimigos por arquétipo, vizinhança por grade espacial, limites de inimigos/projéteis/efeitos/pickups, renderizador Compatibility.
+
+### Estrutura
+- `project.godot` — configurações e cena principal.
+- `main.tscn` — ponto de entrada.
+- `game.gd` — ciclo, combate, progressão, entradas e testes.
+- `hero.gd` — personagem e encaixes modulares.
+- `enemy.gd` — três inimigos, chefe e animações.
+- `arena.gd` — cenário, shader de terreno e obstáculos.
+- `art.gd` — malhas, materiais, construção de objetos 3D.
+- `ui.gd` — telas e HUD responsivo em proporção retrato.
+- `audio/` — áudio original.
+- `fonts/` — Inter e Playfair Display e seus avisos de licença OFL.
+
+### Verificação e limitações
+- A importação e os testes automatizados foram executados no Godot 4.8 em modo headless.
+- Teste de integração: combinação de equipamento, ataque/dano, coleta, evolução, vitória após derrotar chefe, retorno ao menu.
+- Simulação de balanceamento: cajado + asas, escolhas programadas e movimentação automática, vitória em aproximadamente 117,8 s, 524 abates e nível 14, seed controlada. Não equivale a um teste humano.
+- Execute `godot --headless --path . -- --self-test` ou `godot --headless --path . -- --balance-test` na pasta do projeto para repetir. Use o caminho do seu executável local do Godot no Windows.
+- Neste ambiente não há display gráfico funcional nem GPU móvel; a renderização em tempo real, FPS, interface no dispositivo e sensação de controle ainda não foram validadas. As prévias PNG foram renderizadas no Blender com os modelos exportados do próprio jogo, e **não são capturas do gameplay**; luz/material de chão foram aproximados para a visualização.
+- Os personagens são modelos procedurais estilizados de demonstração, com juntas rígidas articuladas por hierarquia de Node3D, não uma malha final esculpida com skinning. A próxima etapa deve refinar silhueta, alta qualidade de materiais/texturas, rigging deformável e animações de produção.
+- Este ZIP não inclui APK, executável Windows ou instalador: são necessários templates de exportação do Godot e, para Android, SDK/JDK/configuração de assinatura. O projeto pode ser aberto e jogado no próprio Godot sem exportar.
+- Não há monetização, salvamento persistente nem conexão de rede nesta versão inicial.
+
+### Direção para a próxima iteração
+1. Validar a aparência e a fluidez da demo no seu PC e celular.
+2. Aprovar identidade artística com uma prancha de personagem de nível final.
+3. Refazer o herói com geometria mais refinada, malha esquelética e acessórios compatíveis.
+4. Instrumentar FPS/memória e definir um orçamento real com testes em celulares.
+5. Evoluir HUD, feedback de combate, telegráficos, balanceamento, arte e conteúdo.
