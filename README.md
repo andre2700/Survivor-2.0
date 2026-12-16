@@ -1,4 +1,7 @@
 # VEILFALL — O Último Santuário
+
+> **Direção artística preferida (16/12/2026): cartoon 3D premium.** Antes de criar novos assets, consulte o [guia visual e as referências](docs/arte/DIRECAO_ARTISTICA.md) e as [instruções de continuidade para o Claude](CLAUDE.md). O benchmark 0.4 foi testado no iPhone; a arte definitiva ainda está em produção.
+
 ## Demonstração técnica 0.1 | Godot 4.8
 
 ### Testar pelo iPhone
