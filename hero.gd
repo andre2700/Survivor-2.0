@@ -1,194 +1,216 @@
 extends Node3D
 class_name VeilHero
-const A = preload("res://art.gd")
-var rig: Node3D
-var torso: Node3D
-var arm_l: Node3D
-var arm_r: Node3D
-var leg_l: Node3D
-var leg_r: Node3D
-var head: Node3D
-var grip: Node3D
-var cape: Node3D
-var cape_end: Node3D
-var wing_l: Node3D
-var wing_r: Node3D
-var loadout := [0,0,0]
-var walk_phase := 0.0
-var attack_time := 0.0
-var time := 0.0
-var pose_dir := Vector2(0,1)
-var hero_name := "GUARDIÃO DO VÉU"
-var energy := Color("#67e5d8")
-func _ready() -> void:
-	build()
-func build() -> void:
+const A=preload("res://art.gd")
+var rig:Node3D
+var torso:Node3D
+var arm_l:Node3D
+var arm_r:Node3D
+var elbow_l:Node3D
+var elbow_r:Node3D
+var leg_l:Node3D
+var leg_r:Node3D
+var knee_l:Node3D
+var knee_r:Node3D
+var head:Node3D
+var grip:Node3D
+var cape:Node3D
+var cape_end:Node3D
+var wing_l:Node3D
+var wing_r:Node3D
+var loadout:=[0,0,0]
+var walk_phase:=0.
+var attack_time:=0.
+var time:=0.
+var energy:=Color("#64e5db")
+var cloth_color:=Color("#176b6e")
+var steel:Color
+var steel_dark:Color
+var trim:Color
+var black:=Color("#141d27")
+var leather:=Color("#44313a")
+var runebright:Color
+func _ready()->void:build()
+func build()->void:
 	if is_instance_valid(rig):
-		remove_child(rig)
-		rig.queue_free()
-	var tier: int = loadout[0]
-	var metal = [Color("#526a75"),Color("#457d87"),Color("#6b536a")][tier]
-	var edge = [Color("#a8bdba"),Color("#bfeae5"),Color("#f1c181")][tier]
-	var leather = Color("#26313a")
-	var skin = Color("#d3a786")
-	var dark = Color("#192530")
-	var gold = Color("#c9a06d")
-	energy = Color("#ffac62") if tier == 2 else Color("#67e5d8")
-	rig = A.group(self)
-	torso = A.group(rig,Vector3(0,.79,0))
-	# articulated waist, under-tunic, chest plate and shaped metallic rim
-	A.sphere(torso,Vector3(0,.19,0),Vector3(.33,.40,.22),leather)
-	var shape = PackedVector2Array([Vector2(-.32,.26),Vector2(-.21,-.22),Vector2(.21,-.22),Vector2(.32,.26),Vector2(.21,.40),Vector2(-.21,.40)])
-	A.prism(torso,Vector3(0,.19,.08),shape,.27,metal,.42)
-	A.prism(torso,Vector3(0,.20,.238),PackedVector2Array([Vector2(-.23,.23),Vector2(-.14,-.12),Vector2(0,-.20),Vector2(.14,-.12),Vector2(.23,.23),Vector2(0,.30)]),.045,edge,.48)
-	A.prism(torso,Vector3(0,.27,.268),PackedVector2Array([Vector2(0,.16),Vector2(-.095,0),Vector2(0,-.12),Vector2(.095,0)]),.028,energy,.2,.7 if tier else .15)
-	A.box(torso,Vector3(0,-.05,.03),Vector3(.56,.105,.43),dark)
-	A.box(torso,Vector3(0,-.05,.26),Vector3(.17,.125,.065),gold,Vector3.ZERO,.65)
-	for side in [-1,1]:
-		A.link(torso,Vector3(.19*side,.46,.20),Vector3(.29*side,.12,.215),.023,gold,.015,.65)
-		for i in range(3):
-			A.sphere(torso,Vector3((.11+i*.045)*side,.05-i*.047,.275),Vector3(.025,.025,.016),gold,.65)
-		var cloth=Color("#27686f") if tier<2 else Color("#743c4c")
-		A.prism(torso,Vector3(.10*side,-.19,.305),PackedVector2Array([Vector2(-.087,.15),Vector2(.087,.15),Vector2(.10,-.30),Vector2(0,-.36),Vector2(-.10,-.30)]),.025,cloth)
-		A.box(torso,Vector3(.10*side,-.43,.33),Vector3(.14,.022,.02),gold,Vector3.ZERO,.4)
+		remove_child(rig);rig.queue_free()
+	var tier:=int(loadout[0])
+	steel=[Color("#354858"),Color("#245758"),Color("#493444")][tier]
+	steel_dark=steel.darkened(.42)
+	trim=[Color("#b69456"),Color("#8ac5b8"),Color("#d09c57")][tier]
+	energy=[Color("#66edda"),Color("#55f0b5"),Color("#ffad58")][tier]
+	runebright=energy.lightened(.32)
+	cloth_color=Color("#155c64") if loadout[2]==0 else Color("#873342")
+	rig=A.group(self)
+	# Real articulated character proportions, sculpted individual armor parts.
+	torso=A.group(rig,Vector3(0,1.05,0))
+	A.loft(torso,Vector3.ZERO,[[-.20,.21,.16,0.],[-.05,.265,.20,0.],[.14,.27,.17,0.],[.37,.38,.22,0.],[.47,.32,.18,0.],[.55,.17,.13,0.]],black,0.,16)
+	A.loft(torso,Vector3.ZERO,[[-.02,.215,.18,.005],[.10,.22,.20,.015],[.27,.34,.245,.005],[.39,.36,.205,0],[.47,.22,.15,-.02]],steel,.53,16)
+	# Central cuirass with overlapping leaf plates, gilded ridge and carved flare.
+	A.plate(torso,Vector3(0,.24,.208),[[-.32,.18],[-.22,.26],[0,.19],[.22,.26],[.32,.18],[.24,-.09],[0,-.22],[-.24,-.09]],.115,trim,.55,.12,.035)
+	A.plate(torso,Vector3(0,.24,.275),[[-.27,.16],[-.18,.21],[0,.14],[.18,.21],[.27,.16],[.20,-.09],[0,-.18],[-.20,-.09]],.085,steel,.55,.12,.075)
+	A.plate(torso,Vector3(0,.25,.376),[[0,.135],[.077,.04],[.055,-.06],[0,-.125],[-.055,-.06],[-.077,.04]],.038,trim,.55,.20,.04)
+	A.sphere(torso,Vector3(0,.273,.433),Vector3(.048,.064,.048),energy,0.,2.3,12)
 	for s in [-1,1]:
-		A.prism(torso,Vector3(.17*s,-.15,.1),PackedVector2Array([Vector2(-.13,.11),Vector2(.13,.11),Vector2(.16,-.19),Vector2(-.15,-.19)]),.23,metal,.38)
-		A.box(torso,Vector3(.17*s,-.28,.24),Vector3(.26,.056,.06),edge,Vector3.ZERO,.45)
-	# Additional plate families change silhouette, not only material.
-	if tier>=1:
-		for side in [-1,1]:
-			A.prism(torso,Vector3(.24*side,.14,.251),PackedVector2Array([Vector2(-.08,.18),Vector2(.08,.18),Vector2(.12,-.07),Vector2(0,-.15),Vector2(-.12,-.07)]),.038,edge,.56)
-			A.prism(torso,Vector3(.28*side,-.19,.125),PackedVector2Array([Vector2(-.095,.16),Vector2(.095,.16),Vector2(.15,-.23),Vector2(-.15,-.23)]),.08,metal,.55)
-	if tier==2:
-		A.prism(torso,Vector3(0,.27,.285),PackedVector2Array([Vector2(-.17,.12),Vector2(0,.18),Vector2(.17,.12),Vector2(.09,-.01),Vector2(0,-.20),Vector2(-.09,-.01)]),.03,gold,.6)
-		A.sphere(torso,Vector3(0,.30,.318),Vector3(.075,.075,.03),energy,.3,1.25)
-	# helmet, knight's visor and two separate eye holes
-	head = A.group(torso,Vector3(0,.71,0))
-	A.sphere(head,Vector3(0,.015,0),Vector3(.29,.30,.255),metal,.50,0,16)
-	A.sphere(head,Vector3(0,-.06,.135),Vector3(.235,.195,.174),metal.darkened(.12),.42,0,16)
-	A.prism(head,Vector3(0,.01,.235),PackedVector2Array([Vector2(-.26,.13),Vector2(.26,.13),Vector2(.23,-.02),Vector2(.13,-.14),Vector2(-.13,-.14),Vector2(-.23,-.02)]),.065,edge,.65)
-	A.box(head,Vector3(0,.055,.275),Vector3(.39,.075,.024),dark)
-	A.prism(head,Vector3(0,-.11,.245),PackedVector2Array([Vector2(-.22,.075),Vector2(.22,.075),Vector2(.19,-.11),Vector2(.10,-.19),Vector2(-.10,-.19),Vector2(-.19,-.11)]),.10,metal,.52)
-	A.box(head,Vector3(0,-.105,.302),Vector3(.032,.15,.021),edge,Vector3.ZERO,.62)
-	for i in [-2,-1,1,2]:
-		A.box(head,Vector3(i*.043,-.14,.302),Vector3(.015,.042,.018),dark,Vector3(0,0,i*.06))
-	A.link(head,Vector3(-.18,.17,.212),Vector3(.18,.17,.212),.023,gold,.023,.55)
+		A.edge_path(torso,[Vector3(.05*s,.43,.355),Vector3(.18*s,.44,.31),Vector3(.26*s,.35,.32),Vector3(.21*s,.24,.35),Vector3(.10*s,.17,.38)],.014,trim,.5)
+		A.edge_path(torso,[Vector3(.055*s,.265,.405),Vector3(.145*s,.30,.378),Vector3(.19*s,.36,.337)],.010,trim,.5)
+		for j in range(3):
+			A.sphere(torso,Vector3((.135+j*.033)*s,.17+j*.065,.36-j*.018),Vector3(.018,.018,.012),trim,.6)
+		for j in range(3):
+			A.plate(torso,Vector3(.15*s,-.015-j*.074,.18),[[-.14,.055],[.14,.055],[.11,-.06],[-.10,-.06]],.06,steel_dark.lerp(steel,j*.22),.50,.10,.015)
+	# Waist cinch, sculpted buckle, tassets and ornamental cloth.
+	A.loft(torso,Vector3(0,-.13,0),[[-.045,.26,.20,0.],[.045,.27,.21,0.]],leather,0.,16)
+	A.plate(torso,Vector3(0,-.14,.232),[[-.12,.063],[.12,.063],[.105,-.065],[-.105,-.065]],.08,trim,.6,.24,.035)
+	A.plate(torso,Vector3(0,-.14,.291),[[0,.05],[.045,0],[0,-.05],[-.045,0]],.02,steel_dark,.45,.12,.01)
 	for s in [-1,1]:
-		A.box(head,Vector3(.109*s,.054,.293),Vector3(.115,.035,.018),energy,Vector3.ZERO,0,.9)
-		A.sphere(head,Vector3(.26*s,.005,.025),Vector3(.045,.065,.060),gold,.7)
-		A.box(head,Vector3(.207*s,-.135,.164),Vector3(.05,.09,.08),metal,Vector3(0,0,.2*s),.45)
-	A.box(head,Vector3(0,.264,0),Vector3(.10,.055,.29),gold,Vector3.ZERO,.6)
-	if tier==2:
+		for j in range(3):
+			var p=A.plate(torso,Vector3(.255*s,-.17-j*.095,.115),[[-.11,.065],[.11,.065],[.14,-.095],[0,-.134],[-.14,-.095]],.10,trim if j==0 else steel,.52,.16,.025)
+			p.rotation.y=.48*s
+			p.rotation.z=.14*s
+		var inner=A.plate(torso,Vector3(.09*s,-.35,.295),[[-.08,.18],[.08,.18],[.10,-.25],[0,-.32],[-.1,-.25]],.035,cloth_color,0.,.08,.01)
+		inner.rotation.z=-s*.045
+		A.edge_path(torso,[Vector3(.02*s,-.24,.317),Vector3(.015*s,-.57,.317),Vector3(.09*s,-.655,.317),Vector3(.18*s,-.57,.317),Vector3(.16*s,-.23,.317)],.012,trim,.4)
+	# Tall angular helmet, slit visor, sculpted faceguard and embossed brow.
+	head=A.group(torso,Vector3(0,.70,0))
+	head.scale=Vector3(.80,.86,.80)
+	A.loft(head,Vector3.ZERO,[[-.24,.15,.13,.03],[-.15,.218,.175,.022],[.055,.247,.205,.005],[.21,.202,.185,-.015],[.30,.13,.126,-.035],[.34,.045,.057,-.05]],steel,.50,16)
+	A.plate(head,Vector3(0,.065,.17),[[-.238,.14],[-.15,.19],[0,.135],[.15,.19],[.238,.14],[.215,-.035],[.095,-.16],[0,-.21],[-.095,-.16],[-.215,-.035]],.11,trim,.52,.115,.025)
+	A.plate(head,Vector3(0,.065,.24),[[-.21,.10],[-.14,.145],[0,.09],[.14,.145],[.21,.10],[.18,-.039],[.085,-.145],[0,-.19],[-.085,-.145],[-.18,-.039]],.075,steel_dark,.38,.11,.021)
+	for s in [-1,1]:
+		A.plate(head,Vector3(.105*s,.085,.297),[[-.085,-.015],[.075,.04],[.075,-.006],[-.085,-.05]],.025,black,.05,.06,.003).rotation.z=-.10*s
+		var eye=A.plate(head,Vector3(.104*s,.082,.319),[[-.079,-.01],[.071,.031],[.071,.009],[-.079,-.034]],.014,runebright,0.,.04,.001)
+		eye.rotation.z=-.10*s
+		eye.material_override=A.mat(runebright,0.,2.2)
+		A.plate(head,Vector3(.122*s,-.087,.29),[[-.085,.083],[.095,.085],[.045,-.108],[-.005,-.13],[-.07,-.07]],.065,steel,.63,.12,.026)
+		A.edge_path(head,[Vector3(.045*s,-.07,.345),Vector3(.09*s,-.145,.335),Vector3(.18*s,-.065,.301)],.014,trim,.56)
+		A.sphere(head,Vector3(.232*s,.025,.012),Vector3(.038,.058,.05),trim,.6)
+		A.edge_path(head,[Vector3(.19*s,.16,.18),Vector3(.16*s,.245,.11),Vector3(.10*s,.30,-.03)],.019,trim,.5)
+		if tier>=1:
+			A.horn(head,[Vector3(.20*s,.19,-.01),Vector3(.27*s,.29,-.025),Vector3(.33*s,.38,-.07),Vector3((.42 if tier==2 else .30)*s,.48,-.13)],.065,trim,.58)
+	A.plate(head,Vector3(0,.178,.20),[[0,.14],[.06,.024],[0,-.115],[-.06,.024]],.055,trim,.62,.18,.035)
+	A.plate(head,Vector3(0,-.095,.328),[[0,.085],[.026,.04],[.031,-.12],[-.031,-.12],[-.026,.04]],.036,trim,.65,.16,.02)
+	arm_l=create_arm(-1);arm_r=create_arm(1)
+	for arm in [arm_l,arm_r]:arm.scale=Vector3(.88,1.,.89)
+	elbow_l=arm_l.get_node("Elbow");elbow_r=arm_r.get_node("Elbow")
+	grip=A.group(elbow_r,Vector3(0,-.29,.08))
+	grip.rotation=Vector3(.27,0,-.15)
+	forge_weapon(grip,int(loadout[1]),tier)
+	var shield=A.group(elbow_l,Vector3(-.065,-.14,.17))
+	shield.rotation=Vector3(-.05,-.15,-.10)
+	var she=[[-.26,.32],[0,.40],[.26,.32],[.27,-.04],[.16,-.26],[0,-.42],[-.16,-.26],[-.27,-.04]]
+	A.plate(shield,Vector3.ZERO,she,.13,trim,.61,.10,.045)
+	A.plate(shield,Vector3(0,0,.105),[[-.22,.28],[0,.35],[.22,.28],[.23,-.03],[.13,-.22],[0,-.35],[-.13,-.22],[-.23,-.03]],.08,steel_dark,.55,.17,.075)
+	for s in [-1,1]:
+		A.edge_path(shield,[Vector3(.02*s,.26,.19),Vector3(.15*s,.19,.20),Vector3(.12*s,-.11,.22),Vector3(0,-.26,.20)],.015,trim,.65)
+	A.plate(shield,Vector3(0,.035,.225),[[0,.15],[.075,0],[0,-.15],[-.075,0]],.04,trim,.5,.15,.035)
+	A.sphere(shield,Vector3(0,.034,.278),Vector3(.046,.079,.026),energy,0.,1.8)
+	leg_l=create_leg(-1);leg_r=create_leg(1)
+	knee_l=leg_l.get_node("Knee");knee_r=leg_r.get_node("Knee")
+	cape=null;cape_end=null;wing_l=null;wing_r=null
+	if loadout[2]<2:
+		cape=A.group(torso,Vector3(0,.42,-.23))
+		cape.rotation.x=-.12
+		A.cloth(cape,Vector3.ZERO,.29,.52,cloth_color,.25,4.)
+		cape_end=A.group(cape,Vector3(0,-.49,-.14))
+		A.cloth(cape_end,Vector3.ZERO,.36,.76,cloth_color,.50,4.)
 		for s in [-1,1]:
-			A.link(head,Vector3(.22*s,.15,0),Vector3(.42*s,.43,-.07),.085,edge,.005,.45)
-	elif tier==1:
-		A.prism(head,Vector3(0,.33,0),PackedVector2Array([Vector2(-.09,-.06),Vector2(.09,-.06),Vector2(.05,.22),Vector2(-.035,.18)]),.10,energy,.35,.4)
-	# shoulder / forearm joint hierarchy
-	arm_l = create_arm(-1,metal,edge,leather,gold)
-	arm_r = create_arm(1,metal,edge,leather,gold)
-	if tier>=1:
-		for arm in [arm_l,arm_r]:
-			var direction = -1 if arm==arm_l else 1
-			A.prism(arm,Vector3(.12*direction,.045,.015),PackedVector2Array([Vector2(-.15,-.09),Vector2(.15,-.09),Vector2(.18,.15),Vector2(0,.23),Vector2(-.18,.15)]),.26,edge,.48)
-			if tier==2:
-				A.link(arm,Vector3(.05*direction,.11,0),Vector3(.20*direction,.37,-.03),.10,gold,.007,.7)
-	grip = A.group(arm_r,Vector3(0,-.61,.07))
-	grip.rotation.x = .36 if loadout[1]<2 else .13
-	grip.rotation.z = -.15
-	A.blade(grip,loadout[1],tier)
-	var shield = A.group(arm_l,Vector3(-.10,-.44,.12))
-	shield.rotation.z = -.08
-	var outline = PackedVector2Array([Vector2(-.23,.26),Vector2(.23,.26),Vector2(.23,-.08),Vector2(0,-.32),Vector2(-.23,-.08)])
-	A.prism(shield,Vector3.ZERO,outline,.085,gold,.65)
-	var inside = PackedVector2Array([Vector2(-.18,.20),Vector2(.18,.20),Vector2(.18,-.06),Vector2(0,-.24),Vector2(-.18,-.06)])
-	A.prism(shield,Vector3(0,0,.065),inside,.06,metal,.65)
-	A.prism(shield,Vector3(0,.015,.11),PackedVector2Array([Vector2(0,.13),Vector2(.086,0),Vector2(0,-.13),Vector2(-.086,0)]),.04,energy,.35,.3)
-	leg_l=create_leg(-1,metal,edge,leather)
-	leg_r=create_leg(1,metal,edge,leather)
-	cape=null
-	cape_end=null
-	wing_l=null
-	wing_r=null
-	if loadout[2] < 2:
-		cape = A.group(torso,Vector3(0,.48,-.225))
-		cape.rotation.x = -.20
-		var fabric = Color("#1c6b70") if loadout[2]==0 else Color("#8e343d")
-		A.prism(cape,Vector3(0,-.16,-.035),PackedVector2Array([Vector2(-.25,.16),Vector2(.25,.16),Vector2(.34,-.36),Vector2(-.34,-.36)]),.04,fabric)
-		cape_end = A.group(cape,Vector3(0,-.48,-.035))
-		A.prism(cape_end,Vector3.ZERO,PackedVector2Array([Vector2(-.34,.13),Vector2(.34,.13),Vector2(.40,-.31),Vector2(.13,-.35),Vector2(0,-.26),Vector2(-.13,-.35),Vector2(-.40,-.31)]),.035,fabric)
-		A.box(cape_end,Vector3(0,-.26,-.045),Vector3(.61,.045,.025),gold)
-		for s in [-1,1]: A.sphere(torso,Vector3(.27*s,.52,.02),Vector3(.08,.08,.08),gold,.7)
+			A.edge_path(cape_end,[Vector3(.34*s,0,-.023),Vector3(.40*s,-.3,-.095),Vector3(.48*s,-.60,-.17),Vector3(.51*s,-.71,-.21)],.014,trim,.1)
+			A.sphere(torso,Vector3(.27*s,.43,.06),Vector3(.085,.07,.085),trim,.55)
 	else:
-		wing_l=make_wing(-1)
-		wing_r=make_wing(1)
-
-func create_arm(s: int, metal: Color, edge: Color, leather: Color, gold: Color) -> Node3D:
-	var arm = A.group(torso,Vector3(.365*s,.43,0))
-	A.sphere(arm,Vector3(.025*s,-.035,0),Vector3(.215,.185,.23),metal,.52)
-	A.sphere(arm,Vector3(.065*s,.02,.03),Vector3(.16,.115,.18),edge,.62)
-	for i in range(2):
-		A.prism(arm,Vector3(.095*s,-.06-i*.105,.105),PackedVector2Array([Vector2(-.145,.07),Vector2(.145,.07),Vector2(.12,-.09),Vector2(-.12,-.09)]),.085,metal,.62)
-		A.box(arm,Vector3(.095*s,-.12-i*.105,.153),Vector3(.24,.035,.029),edge,Vector3.ZERO,.55)
-	A.cylinder(arm,Vector3(.055*s,-.20,0),.115,.115,.28,leather,8)
-	A.sphere(arm,Vector3(.055*s,-.34,0),Vector3(.13,.12,.12),gold,.45)
-	A.prism(arm,Vector3(.035*s,-.46,.01),PackedVector2Array([Vector2(-.13,.13),Vector2(.13,.13),Vector2(.105,-.15),Vector2(-.105,-.15)]),.19,metal,.55)
-	A.box(arm,Vector3(.035*s,-.52,.117),Vector3(.14,.065,.045),edge,Vector3.ZERO,.5)
-	A.sphere(arm,Vector3(0,-.61,.065),Vector3(.115,.10,.115),leather)
+		wing_l=make_wing(-1);wing_r=make_wing(1)
+		wing_l.scale=Vector3.ONE*.86;wing_r.scale=Vector3.ONE*.86
+	A.batch_parts(rig)
+func create_arm(s:int)->Node3D:
+	var arm=A.group(torso,Vector3(.335*s,.355,0))
+	A.loft(arm,Vector3.ZERO,[[-.32,.105,.11,0],[-.21,.12,.12,0],[0,.16,.17,0],[.115,.14,.15,0]],black,0.,12)
+	# Multi-layer raised pauldrons on a rounded shoulder base.
+	A.sphere(arm,Vector3(.07*s,.055,0),Vector3(.235,.17,.215),steel_dark,.55,0.,16)
+	for j in range(3):
+		var p=A.plate(arm,Vector3((.085+j*.025)*s,.105-j*.102,.085),[[-.18,.03],[-.12,.13],[.10,.12],[.20,.015],[.15,-.105],[-.14,-.09]],.21,trim if j==0 else steel,.58,.12,.06)
+		p.rotation=Vector3(-.18,.36*s,.16*s)
+	if loadout[0]>=1:A.horn(arm,[Vector3(.13*s,.15,-.03),Vector3(.24*s,.23,-.03),Vector3(.33*s,.31,-.08)],.085,trim,.55)
+	var e=A.group(arm,Vector3(.018*s,-.30,0));e.name="Elbow"
+	A.sphere(e,Vector3.ZERO,Vector3(.125,.12,.13),trim,.52)
+	A.loft(e,Vector3.ZERO,[[-.29,.092,.095,.035],[-.19,.125,.12,.025],[-.06,.14,.13,.01],[.03,.11,.11,0]],steel_dark,.35,12)
+	A.plate(e,Vector3(0,-.13,.102),[[-.125,.12],[.125,.12],[.092,-.16],[0,-.175],[-.092,-.16]],.075,trim,.5,.13,.018)
+	A.plate(e,Vector3(0,-.13,.16),[[-.095,.09],[.095,.09],[.066,-.13],[-.066,-.13]],.052,steel,.6,.14,.055)
+	A.sphere(e,Vector3(0,-.28,.043),Vector3(.10,.093,.11),leather,0.)
+	for j in range(4):
+		A.sphere(e,Vector3((j-1.5)*.042,-.29,.116),Vector3(.024,.055,.026),steel,.45)
 	return arm
-func create_leg(s: int, metal: Color, edge: Color, leather: Color) -> Node3D:
-	var leg = A.group(rig,Vector3(.17*s,.68,0))
-	A.cylinder(leg,Vector3(0,-.18,0),.145,.115,.31,leather,10)
-	A.prism(leg,Vector3(0,-.33,.098),PackedVector2Array([Vector2(0,.12),Vector2(.12,0),Vector2(.08,-.12),Vector2(-.08,-.12),Vector2(-.12,0)]),.09,edge,.60)
-	A.box(leg,Vector3(0,-.48,.129),Vector3(.05,.24,.035),edge,Vector3.ZERO,.55)
-	A.cylinder(leg,Vector3(0,-.48,0),.12,.142,.28,metal,10,Vector3.ZERO,.42)
-	A.sphere(leg,Vector3(0,-.60,.085),Vector3(.145,.079,.218),metal,.54)
-	A.box(leg,Vector3(0,-.655,.08),Vector3(.28,.05,.33),Color("#18252d"))
+func create_leg(s:int)->Node3D:
+	var leg=A.group(rig,Vector3(.165*s,.92,0))
+	A.loft(leg,Vector3.ZERO,[[-.44,.115,.115,0],[-.27,.138,.13,0],[-.08,.15,.16,0],[.03,.15,.14,0]],black,0.,12)
+	A.plate(leg,Vector3(0,-.15,.115),[[-.13,.14],[.13,.14],[.11,-.15],[0,-.20],[-.11,-.15]],.10,steel,.51,.12,.04)
+	var k=A.group(leg,Vector3(0,-.43,0));k.name="Knee"
+	A.sphere(k,Vector3(0,0,.035),Vector3(.13,.12,.13),steel,.5)
+	A.plate(k,Vector3(0,.006,.135),[[0,.14],[.12,.04],[.09,-.095],[0,-.14],[-.09,-.095],[-.12,.04]],.06,trim,.65,.16,.04)
+	A.loft(k,Vector3.ZERO,[[-.41,.103,.10,.02],[-.30,.12,.13,0],[-.13,.14,.115,0],[-.055,.11,.105,0]],steel,.55,12)
+	A.plate(k,Vector3(0,-.22,.12),[[0,.12],[.10,.07],[.077,-.17],[0,-.22],[-.077,-.17],[-.10,.07]],.08,steel_dark,.50,.14,.045)
+	A.edge_path(k,[Vector3(0,-.10,.213),Vector3(0,-.35,.193)],.016,trim,.6)
+	A.loft(k,Vector3(0,-.41,.065),[[-.075,.13,.22,.04],[-.025,.145,.235,.04],[.04,.122,.205,.03],[.09,.09,.12,-.02]],steel_dark,.48,12)
+	for j in range(3):A.plate(k,Vector3(0,-.37,.115+j*.050),[[-.115,.03],[.115,.03],[.12,-.03],[-.12,-.03]],.054,steel,.6,.12,.015).rotation.x=PI/2.
 	return leg
-func make_wing(s: int) -> Node3D:
-	var w = A.group(torso,Vector3(.22*s,.45,-.22))
-	var bone=Color("#846c64")
-	var light=Color("#ead2a0")
-	A.link(w,Vector3.ZERO,Vector3(.5*s,.52,-.10),.055,bone,.032)
-	A.link(w,Vector3(.5*s,.52,-.10),Vector3(1.05*s,.82,-.16),.035,light,.01)
-	for i in range(5):
-		var x=(.30+i*.155)*s
-		var tip=Vector3(x+.28*s,.16-i*.065,-.13)
-		var f=A.prism(w,Vector3(x,.24+i*.085,-.12),PackedVector2Array([Vector2(-.085,.22),Vector2(.085,.22),Vector2(.13,-.06),Vector2(0,-.42-i*.03),Vector2(-.13,-.06)]),.045,light.lerp(Color("#63cfc2"),float(i)*.08),.20,.12)
-		f.rotation.z=-s*(.25+i*.09)
-		A.link(w,Vector3(x,.28+i*.085,-.11),Vector3(x+.12*s,.03+i*.035,-.10),.018,bone,.009)
+func make_wing(s:int)->Node3D:
+	var w=A.group(torso,Vector3(.20*s,.43,-.24))
+	var bone=Color("#957c62");var feather=Color("#c7e3d5")
+	A.horn(w,[Vector3.ZERO,Vector3(.39*s,.32,-.12),Vector3(.78*s,.75,-.23),Vector3(1.25*s,.97,-.31)],.08,trim,.38)
+	for i in range(7):
+		var p=Vector3((.26+i*.137)*s,.20+i*.091,-.16-i*.02)
+		var f=A.plate(w,p,[[-.07,.24],[.08,.24],[.13,-.03],[.08,-.24],[0,-.68-i*.015],[-.085,-.26],[-.12,-.02]],.045,feather.lerp(energy,float(i)*.055),.12,.13,.035)
+		f.rotation=Vector3(.24,.04*s,s*(.20+i*.105))
+		A.edge_path(f,[Vector3(0,.16,.047),Vector3(0,-.45,.055)],.010,bone,.35)
 	return w
-
-func outfit(armor: int, weapon: int, back: int) -> void:
-	loadout = [armor,weapon,back]
-	build()
-func strike() -> void: attack_time=.32
-func animate(dt: float, moving: bool, direction: Vector2, preview := false) -> void:
-	time+=dt
-	walk_phase+=dt*(10.8 if moving else 2.0)
-	if direction.length_squared()>.02 and not preview:
-		var angle=atan2(direction.x,direction.y)
-		rotation.y=lerp_angle(rotation.y,angle,minf(1.0,dt*14.0))
-	if preview: rotation.y=lerp_angle(rotation.y,sin(time*.55)*.45,dt*2.0)
-	rig.position.y= .032*sin(walk_phase*2) if moving else .012*sin(time*2.5)
-	var stride=sin(walk_phase)*(.65 if moving else .02)
-	leg_l.rotation.x=stride
-	leg_r.rotation.x=-stride
-	torso.rotation.z=sin(walk_phase)*(.045 if moving else .012)
-	head.rotation.y=sin(time*.8)*.07
-	arm_l.rotation.x=-stride*.42-.13
-	arm_l.rotation.z=-.11
-	arm_r.rotation.x=stride*.35-.12
-	arm_r.rotation.z=.18
-	if attack_time>0:
-		attack_time=maxf(0.0,attack_time-dt)
-		var p=1.0-attack_time/.32
-		arm_r.rotation.x=-.8*sin(p*PI)
-		arm_r.rotation.z=.30+sin(p*PI)*1.15
-		torso.rotation.y=-.45*sin(TAU*p)
-	else: torso.rotation.y=lerpf(torso.rotation.y,0.,dt*12)
+func forge_weapon(g:Node3D,kind:int,tier:int)->void:
+	var metal=Color("#b9ced2").lerp(trim,.28)
+	var grip_length=.43 if kind==0 else .76
+	A.link(g,Vector3(0,-.24,0),Vector3(0,grip_length,0),.055,leather,.055)
+	for i in range(7):
+		A.cylinder(g,Vector3(0,-.19+i*.082,0),.066,.066,.023,trim,8,Vector3.ZERO,.4)
+	A.sphere(g,Vector3(0,-.25,0),Vector3(.083,.075,.083),trim,.65)
+	if kind==0:
+		for s in [-1,1]:
+			A.horn(g,[Vector3(0,.25,0),Vector3(.17*s,.27,0),Vector3(.28*s,.37,0),Vector3(.34*s,.44,.01)],.06,trim,.6)
+		A.plate(g,Vector3(0,.76,0),[[-.115,-.43],[-.16,-.26],[-.105,.30],[0,.61],[.105,.30],[.16,-.26],[.115,-.43]],.09,metal,.67,.13,.095)
+		A.plate(g,Vector3(0,.79,.112),[[-.026,-.36],[.026,-.36],[.018,.32],[0,.46],[-.018,.32]],.014,energy,.30,.10,.025).material_override=A.mat(energy,.2,1.5)
+		A.sphere(g,Vector3.ZERO+Vector3(0,.29,.10),Vector3(.075,.075,.055),energy,0.,1.6)
+	elif kind==1:
+		A.plate(g,Vector3(.1,.88,0),[[-.19,.15],[.01,.22],[.5,.47],[.61,.23],[.56,-.23],[.31,-.33],[.01,-.10],[-.19,-.12]],.13,trim,.55,.10,.06)
+		A.plate(g,Vector3(.17,.88,.03),[[-.17,.11],[.03,.18],[.46,.39],[.53,.20],[.46,-.21],[.25,-.24],[.03,-.07],[-.17,-.08]],.10,metal,.65,.12,.05)
+		A.plate(g,Vector3(.10,.9,.125),[[0,.125],[.07,0],[0,-.125],[-.07,0]],.035,energy,.2,.14,.01).material_override=A.mat(energy,.15,1.6)
+	else:
+		for s in [-1,1]:
+			A.horn(g,[Vector3(0,.53,0),Vector3(.17*s,.81,0),Vector3(.29*s,1.13,0),Vector3(.15*s,1.39,0)],.055,trim,.52)
+		A.loft(g,Vector3(0,1.04,0),[[-.27,.01,.01,0],[-.12,.125,.12,0],[.1,.15,.135,0],[.32,0.01,0.01,0]],energy,.15,6,2.)
+		A.halo(g,Vector3(0,1.1,0),.85,Color(energy,.50))
+func outfit(armor:int,weapon:int,back:int)->void:
+	loadout=[armor,weapon,back];build()
+func strike()->void:attack_time=.34
+func animate(dt:float,moving:bool,direction:Vector2,preview:=false)->void:
+	time+=dt;walk_phase+=dt*(10.25 if moving else 2.2)
+	if direction.length_squared()>.02 and not preview:rotation.y=lerp_angle(rotation.y,atan2(direction.x,direction.y),minf(1.,dt*15.))
+	if preview:rotation.y=lerp_angle(rotation.y,sin(time*.55)*.68,dt*2.)
+	var motion:=1. if moving else .025
+	var stride=sin(walk_phase)*.59*motion
+	rig.position.y=.037*absf(sin(walk_phase))*motion+.009*sin(time*2.4)
+	leg_l.rotation.x=stride;leg_r.rotation.x=-stride
+	knee_l.rotation.x=maxf(0.,-stride)*1.10;knee_r.rotation.x=maxf(0.,stride)*1.10
+	torso.rotation.z=sin(walk_phase)*.045*motion
+	torso.rotation.x=.07*motion
+	head.rotation.y=sin(time*.8)*.06
+	arm_l.rotation.x=-stride*.36-.13;arm_l.rotation.z=-.16
+	arm_r.rotation.x=stride*.32-.10;arm_r.rotation.z=.20
+	elbow_l.rotation.x=-.32;elbow_r.rotation.x=-.22
+	if attack_time>0.:
+		attack_time=maxf(0.,attack_time-dt)
+		var p=1.-attack_time/.34
+		arm_r.rotation.x=-.95*sin(p*PI)
+		arm_r.rotation.z=.20+sin(p*PI)*1.24
+		elbow_r.rotation.x=-.38-sin(p*PI)*.32
+		torso.rotation.y=-.62*sin(TAU*p)
+	else:torso.rotation.y=lerpf(torso.rotation.y,0.,dt*12.)
 	if is_instance_valid(cape):
-		cape.rotation.x=-.20-sin(time*4)*.08-(.42 if moving else 0.)
-		cape_end.rotation.x=sin(time*5+.55)*.12-(.16 if moving else 0.)
+		cape.rotation.x=-.12-sin(time*4)*.065-(.49 if moving else 0.)
+		cape_end.rotation.x=sin(time*5+.55)*.13-(.17 if moving else 0.)
 	if is_instance_valid(wing_l):
 		wing_l.rotation.y=-.25+sin(time*3.4)*.20
 		wing_r.rotation.y=.25-sin(time*3.4)*.20

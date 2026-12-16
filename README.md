@@ -59,3 +59,10 @@ Um projeto original de survival ARPG 3D estilizado, criado do zero. O Survivor a
 3. Refazer o herói com geometria mais refinada, malha esquelética e acessórios compatíveis.
 4. Instrumentar FPS/memória e definir um orçamento real com testes em celulares.
 5. Evoluir HUD, feedback de combate, telegráficos, balanceamento, arte e conteúdo.
+
+## 0.2 — teste de direção de arte 3D
+- Herói redesenhado com couraça esculpida em malha, visor, ornamentos, armas distintas e capa ondulada; cotovelos e joelhos articulados.
+- Três famílias de criaturas redesenhadas e chefe com silhuetas diferentes; Thornback, Hollow e cavaleiro corrompido.
+- Arena com textura original de laje gerada por imagem, detalhes de ruínas e brasas, novos shaders de efeitos translúcidos, números de dano e impacto.
+- Malhas opacas agrupadas por material e peças de animação, geometria reutilizada por família de inimigo; ajustes de câmera e interface mobile.
+- A imagem de textura é gerada por IA e não é um modelo 3D. Os modelos, animações e FX são autorais e construídos no Godot; esta versão continua sendo uma demonstração, não um jogo final.

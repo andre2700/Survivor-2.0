@@ -62,6 +62,8 @@ var test_passed=false
 var last_result=false
 var shake=0.
 var rng_seed=91510
+var ring_shader:Shader
+var slash_shader:Shader
 func _ready()->void:
 	rng.seed=rng_seed
 	world=Node3D.new()
@@ -75,12 +77,12 @@ func _ready()->void:
 	world.add_child(hero)
 	camera=Camera3D.new()
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
-	camera.size=5.8
+	camera.size=4.55
 	camera.near=.08
 	camera.far=70.
 	add_child(camera)
 	camera.position=Vector3(0,3.1,7.8)
-	camera.look_at(Vector3(0,.13,0))
+	camera.look_at(Vector3(0,.80,0))
 	camera.current=true
 	for i in range(7):
 		var s=AudioStreamPlayer.new()
@@ -112,24 +114,24 @@ func setup_light()->void:
 	e.background_mode=Environment.BG_COLOR
 	e.background_color=Color("#101f29")
 	e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color=Color("#9fb5d3")
-	e.ambient_light_energy=.53
+	e.ambient_light_color=Color("#a2b4de")
+	e.ambient_light_energy=.60
 	e.tonemap_mode=Environment.TONE_MAPPER_FILMIC
 	e.fog_enabled=true
-	e.fog_light_color=Color("#213f46")
+	e.fog_light_color=Color("#263747")
 	e.fog_density=.020
 	env.environment=e
 	add_child(env)
 	var sun=DirectionalLight3D.new()
-	sun.light_color=Color("#e5cfa0")
-	sun.light_energy=2.35
+	sun.light_color=Color("#ffe2b4")
+	sun.light_energy=2.10
 	sun.shadow_enabled=true
 	sun.directional_shadow_max_distance=18 if OS.has_feature("web") else 34
 	sun.rotation_degrees=Vector3(-52,-40,0)
 	add_child(sun)
 	var rim=DirectionalLight3D.new()
 	rim.light_color=Color("#6cb1d8")
-	rim.light_energy=.65
+	rim.light_energy=.95
 	rim.rotation_degrees=Vector3(-33,146,0)
 	add_child(rim)
 func notify(message:String,duration:=2.6)->void:
@@ -182,7 +184,7 @@ func start_run()->void:
 	state="run"
 	camera.position=Vector3(0,13.6,12.2)
 	camera.look_at(Vector3.ZERO)
-	camera.size=25.0
+	camera.size=21.5
 	notify("O VÉU ESTÁ ENFRAQUECENDO",3.)
 	ui.show_hud()
 	if not testing and not music.playing:music.play()
@@ -239,9 +241,9 @@ func _process(delta:float)->void:
 	if testing:return
 	if state=="menu":
 		hero.animate(delta,false,Vector2.ZERO,true)
-		camera.size=lerpf(camera.size,5.8,delta*4.)
+		camera.size=lerpf(camera.size,4.55,delta*4.)
 		camera.position=camera.position.lerp(Vector3(0,3.1,7.8),delta*4.)
-		camera.look_at(Vector3(0,.13,0))
+		camera.look_at(Vector3(0,.80,0))
 	elif state=="run":
 		tick(minf(delta,.05),movement())
 func tick(dt:float,move:Vector2)->void:
@@ -265,7 +267,7 @@ func tick(dt:float,move:Vector2)->void:
 	var desired=hero.position+Vector3(0,13.6,12.2)*.91+Vector3(sin(clock*63)*shake*.07,cos(clock*53)*shake*.055,0)
 	camera.position=camera.position.lerp(desired,dt*5.)
 	camera.look_at(hero.position+Vector3(0,.25,-.9))
-	camera.size=lerpf(camera.size,24.4,dt*3.)
+	camera.size=lerpf(camera.size,21.5,dt*3.)
 	time_to_spawn-=dt
 	if time_to_spawn<=0:
 		var target_count:int=16 if boss_spawned else mini(72,11+int(clock*.47))
@@ -420,7 +422,8 @@ func fire_bolt(e:VeilEnemy,amount:float)->void:
 	var pos=hero.position+Vector3(0,.9,0)
 	var n=ART.group(world,pos)
 	ART.sphere(n,Vector3.ZERO,Vector3(.14,.14,.14),hero.energy,0.,2.)
-	ART.sphere(n,Vector3.ZERO,Vector3(.27,.27,.27),Color(hero.energy,.20),0.,.8)
+	ART.halo(n,Vector3.ZERO,1.00,Color(hero.energy,.9))
+	ART.halo(n,Vector3.ZERO,.36,Color(1.,1.,.86,1.))
 	projectiles.append({"node":n,"target":e,"serial":e.serial,"damage":amount,"life":1.6})
 func update_projectiles(dt:float)->void:
 	for i in range(projectiles.size()-1,-1,-1):
@@ -439,6 +442,9 @@ func update_projectiles(dt:float)->void:
 func damage_enemy(e:VeilEnemy,amount:float)->void:
 	if not is_instance_valid(e) or not e.alive:return
 	e.hp-=amount
+	e.hit_flash=.16
+	if not testing:damage_number(e.position+Vector3.UP*(1.7 if e.kind<3 else 2.5),amount)
+	if effects.size()<72:burst(e.position+Vector3.UP*.70,hero.energy,2)
 	if e.kind==3:shake=maxf(shake,.3)
 	if e.hp<=0:
 		e.alive=false
@@ -446,7 +452,7 @@ func damage_enemy(e:VeilEnemy,amount:float)->void:
 		drop_gem(e.position,7. if e.kind==0 else 12. if e.kind==1 else 18. if e.kind==2 else 90.)
 		if kill_count%12==0:drop_gem(e.position+Vector3(.34,0,.22),0.,true)
 		pulse(e.position,Color(.48,.80,.69,.56),.55,.30)
-		burst(e.position+Vector3.UP*.5,hero.energy,3)
+		burst(e.position+Vector3.UP*.5,hero.energy,7)
 		enemies.erase(e)
 		if e==boss:
 			boss=null
@@ -470,6 +476,7 @@ func drop_gem(p:Vector3,amount:float,healing:=false)->void:
 	else:
 		ART.cylinder(g,Vector3(0,.08,0),0,.12,.18,Color("#79ecd7"),4,Vector3.ZERO,.18,.85)
 		ART.cylinder(g,Vector3(0,-.08,0),.12,0,.18,Color("#4bbba9"),4,Vector3.ZERO,.18,.50)
+		ART.halo(g,Vector3.ZERO,.52,Color(.22,1.,.77,.43))
 	loot.append({"node":g,"value":amount,"phase":rng.randf()*TAU,"heal":healing})
 func update_loot(dt:float)->void:
 	for i in range(loot.size()-1,-1,-1):
@@ -522,40 +529,96 @@ func select_upgrade(i:int)->void:
 	notify(current_options[i]["name"].to_upper(),2.4)
 	state="run"
 	ui.show_hud()
+func damage_number(p:Vector3,amount:float)->void:
+	if effects.size()>85:return
+	var lbl=Label3D.new()
+	lbl.text=str(roundi(amount))
+	lbl.font=UI.BOLD
+	lbl.font_size=44
+	lbl.pixel_size=.0075
+	lbl.outline_size=8
+	lbl.outline_modulate=Color("#182630")
+	lbl.modulate=Color("#ffe1a6")
+	lbl.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.no_depth_test=false
+	world.add_child(lbl)
+	lbl.position=p
+	effects.append({"node":lbl,"life":.57,"total":.57,"type":"number"})
+
 func pulse(p:Vector3,c:Color,r:float,lifetime:float,telegraph:=false)->void:
-	var node=ART.group(world,p+Vector3(0,.08,0))
-	var m=ART.ring(node,Vector3.ZERO,r,.035,c, .25)
-	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.scale=Vector3.ONE*(1. if telegraph else .25)
-	effects.append({"node":node,"life":lifetime,"total":lifetime,"type":"telegraph" if telegraph else "pulse"})
+	var node=ART.group(world,p+Vector3(0,.09,0))
+	if not ring_shader:
+		ring_shader=Shader.new()
+		ring_shader.code="""shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+uniform vec4 tint:source_color;
+uniform float progress=0.;
+uniform bool warning=false;
+void fragment(){
+	vec2 p=UV-.5;float r=length(p)*2.;
+	float line=exp(-pow((r-.80)*27.,2.));
+	float glow=exp(-pow((r-.80)*8.,2.))*.48;
+	float ring=exp(-pow((r-.64)*40.,2.))*.48;
+	float a=(line+glow+ring)*(1.-progress*.88);
+	if(warning) a=max(a, (1.-smoothstep(.76,.82,r))*.16*(.45+.55*sin(progress*22.)*sin(progress*22.)));
+	float angle=atan(p.y,p.x);
+	a+=step(.90,cos(angle*12.))*exp(-pow((r-.71)*19.,2.))*.5*(1.-progress);
+	ALBEDO=mix(tint.rgb,vec3(1.,.92,.73),line*.5);
+	ALPHA=min(1.,a)*tint.a;
+}"""
+	var mesh=PlaneMesh.new()
+	mesh.size=Vector2.ONE*r*2.45
+	var fx=MeshInstance3D.new();fx.mesh=mesh
+	var mat=ShaderMaterial.new();mat.shader=ring_shader;mat.set_shader_parameter("tint",c);mat.set_shader_parameter("warning",telegraph)
+	fx.material_override=mat;fx.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;node.add_child(fx)
+	node.scale=Vector3.ONE*(1. if telegraph else .32)
+	effects.append({"node":node,"life":lifetime,"total":lifetime,"type":"telegraph" if telegraph else "pulse","mat":mat})
 func slash(p:Vector3,yaw:float,r:float,c:Color,wide:bool)->void:
-	var node=ART.group(world,p+Vector3(0,.58,0))
+	var node=ART.group(world,p+Vector3(0,.62,0))
 	node.rotation.y=yaw
-	var st=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var arc=PI*1.98 if wide else PI*1.15
-	var n=32
+	var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var arc=PI*1.92 if wide else PI*1.22
+	var n=40
 	for i in range(n):
-		var a=-arc/2+arc*i/n
-		var b=-arc/2+arc*(i+1)/n
-		var inner=r*.67
-		var outer=r*.94
-		var pts=[Vector3(sin(a)*inner,0,cos(a)*inner),Vector3(sin(a)*outer,.05,cos(a)*outer),Vector3(sin(b)*outer,.05,cos(b)*outer),Vector3(sin(b)*inner,0,cos(b)*inner)]
-		for j in [0,1,2,0,2,3]:st.add_vertex(pts[j])
+		var t0=i/float(n);var t1=(i+1)/float(n)
+		var a=-arc/2+arc*t0;var b=-arc/2+arc*t1
+		var width0=sin(t0*PI)*.52+.06;var width1=sin(t1*PI)*.52+.06
+		var outer=r*.98
+		var pts=[Vector3(sin(a)*outer*(1.-width0),-.12,cos(a)*outer*(1.-width0)),Vector3(sin(a)*outer,.11,cos(a)*outer),Vector3(sin(b)*outer,.11,cos(b)*outer),Vector3(sin(b)*outer*(1.-width1),-.12,cos(b)*outer*(1.-width1))]
+		var uvs=[Vector2(t0,0),Vector2(t0,1),Vector2(t1,1),Vector2(t1,0)]
+		for j in [0,1,2,0,2,3]:
+			st.set_uv(uvs[j]);st.add_vertex(pts[j])
 	st.generate_normals()
-	var mesh=st.commit()
-	var m=ART.inst(node,mesh,Vector3.ZERO,Color(c,.62),Vector3.ZERO,0,1.05)
-	var material:StandardMaterial3D=m.material_override.duplicate()
-	material.cull_mode=BaseMaterial3D.CULL_DISABLED
-	m.material_override=material
-	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	effects.append({"node":node,"life":.19,"total":.19,"type":"slash"})
+	if not slash_shader:
+		slash_shader=Shader.new()
+		slash_shader.code="""shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
+uniform vec4 tint:source_color;
+uniform float progress=0.;
+void fragment(){
+	float tip=smoothstep(0.,.12,UV.x)*(1.-smoothstep(.87,1.,UV.x));
+	float edge=exp(-pow((UV.y-.88)*11.,2.));
+	float trail=pow(UV.y,1.25)*(1.-smoothstep(.94,1.,UV.y));
+	float filaments=pow(max(0.,sin(UV.x*55.+UV.y*13.)),8.)*.22*trail;
+	ALBEDO=mix(tint.rgb,vec3(1.,.94,.80),edge*.92);
+	ALPHA=min(1.,edge*.9+trail*.66+filaments)*tip*(1.-progress);
+}"""
+	var mesh=st.commit();var fx=MeshInstance3D.new();fx.mesh=mesh
+	var mat=ShaderMaterial.new();mat.shader=slash_shader;mat.set_shader_parameter("tint",Color(c,1.))
+	fx.material_override=mat;fx.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;node.add_child(fx)
+	node.scale=Vector3.ONE*.67
+	effects.append({"node":node,"life":.29,"total":.29,"type":"slash","mat":mat})
+	for i in range(4):
+		var a=yaw-arc*.40+arc*.8*i/3.
+		burst(p+Vector3(sin(a)*r*.8,.58,cos(a)*r*.8),c,1)
+
 func burst(p:Vector3,c:Color,count:int)->void:
 	if effects.size()>95:return
 	for i in range(count):
 		var a=rng.randf()*TAU
 		var n=ART.group(world,p)
-		ART.sphere(n,Vector3.ZERO,Vector3(.065,.065,.065),c,0.,.9,6)
+		ART.sphere(n,Vector3.ZERO,Vector3(.045,.045,.095),c,0.,1.8,6)
+		ART.halo(n,Vector3.ZERO,.30,Color(c,.72))
 		effects.append({"node":n,"life":.28,"total":.28,"type":"spark","velocity":Vector3(cos(a)*2.3,1.7,sin(a)*2.3)})
 func update_effects(dt:float)->void:
 	for i in range(effects.size()-1,-1,-1):
@@ -564,8 +627,12 @@ func update_effects(dt:float)->void:
 		if f["life"]<=0:
 			f["node"].queue_free();effects.remove_at(i);continue
 		var ratio=1.-f["life"]/f["total"]
-		if f["type"]=="pulse":f["node"].scale=Vector3.ONE*(.25+.9*ratio)
-		elif f["type"]=="slash":f["node"].scale=Vector3.ONE*(.45+ratio*.63)
+		if f.has("mat"):f["mat"].set_shader_parameter("progress",ratio)
+		if f["type"]=="pulse":f["node"].scale=Vector3.ONE*(.32+.76*ratio)
+		elif f["type"]=="slash":f["node"].scale=Vector3.ONE*(.67+ratio*.51)
+		elif f["type"]=="number":
+			f["node"].position.y+=dt*.85
+			f["node"].modulate.a=1.-ratio
 		elif f["type"]=="spark":
 			f["node"].position+=f["velocity"]*dt
 			f["velocity"].y-=7.*dt
@@ -629,6 +696,8 @@ func export_preview()->void:
 		var r=3.0+float(i%3)*.85
 		var imp=spawn_enemy(i%3,Vector3(cos(ang)*r,0,sin(ang)*r))
 		imp.rotation.y=atan2(-imp.position.x,-imp.position.z)
+	var demo_boss=spawn_enemy(3,Vector3(0,0,-5.5))
+	demo_boss.rotation.y=.4
 	hero.strike()
 	hero.animate(.12,true,Vector2(1,1))
 	pulse(hero.position,Color(.24,.95,.78,.50),2.3,1.)
@@ -638,7 +707,11 @@ func export_preview()->void:
 	var sc_state=GLTFState.new()
 	var stage_arena=world.get_child(0)
 	if stage_arena.get_child_count()>0 and stage_arena.get_child(0) is MeshInstance3D:
-		stage_arena.get_child(0).material_override=ART.mat(Color("#254744"))
+		var preview_mat=StandardMaterial3D.new()
+		preview_mat.albedo_texture=preload("res://assets/sanctuary_stone.jpg")
+		preview_mat.uv1_scale=Vector3(26.,26.,1.)
+		preview_mat.roughness=.89
+		stage_arena.get_child(0).material_override=preview_mat
 	assert(standalone.append_from_scene(world,sc_state)==OK)
 	assert(standalone.write_to_filesystem(sc_state,"/tmp/veilstage.glb")==OK)
 	print("Preview models exported")

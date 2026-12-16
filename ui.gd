@@ -84,7 +84,7 @@ func btn(t:String,x:float,y:float,w:float,h:float,cb:Callable,primary:=false,p:C
 	b.focus_mode=Control.FOCUS_NONE
 	b.add_theme_font_override("font",BOLD)
 	b.add_theme_font_size_override("font_size",20 if small else 24)
-	var fill=Color("#b58c53") if primary else Color("#1d3039")
+	var fill=Color("#c8a368") if primary else Color("#17232c")
 	var edge=GOLD if primary else Color("#597276")
 	b.add_theme_stylebox_override("normal",style(fill,edge,11,1))
 	b.add_theme_stylebox_override("hover",style(fill.lightened(.12),edge.lightened(.15),11,2))
@@ -114,12 +114,12 @@ func show_menu()->void:
 	current_screen="menu"
 	shade(0,0,720,350,Color(0.025,.05,.075,.98),Color(0.025,.05,.07,0))
 	shade(0,710,720,570,Color(0.03,.05,.07,0),Color(.025,.04,.06,1))
-	txt("O   Ú L T I M O   S A N T U Á R I O",0,25,720,42,18,GOLD,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	txt("O ÚLTIMO SANTUÁRIO",0,28,720,36,19,GOLD,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	txt("VEILFALL",0,72,720,130,83,GOLD,TITLE,HORIZONTAL_ALIGNMENT_CENTER)
 	rect(180,203,360,1,Color("#ba9765"))
-	txt("A noite avança. O Véu precisa de um guardião.",35,214,650,60,21,PALE,BODY,HORIZONTAL_ALIGNMENT_CENTER)
+	txt("A noite avança.",35,212,650,45,23,PALE,TITLE,HORIZONTAL_ALIGNMENT_CENTER)
 	txt("GUARDIÃO DO VÉU",30,695,660,51,30,PALE,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
-	txt("ARSENAL  /  EQUIPAMENTO VISÍVEL",36,752,648,35,16,GOLD,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	txt("ARSENAL",36,752,648,35,17,GOLD,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	panel(28,798,664,262,Color(.055,.10,.13,.95),Color("#59665d"),16)
 	var names=["ARMADURA","ARMA","ACESSÓRIO"]
 	for i in range(3):
@@ -131,7 +131,7 @@ func show_menu()->void:
 		if i<2: rect(45,y+71,628,1,Color("#35464c"))
 	btn("ENTRAR NO SANTUÁRIO",28,1080,664,91,func():game.start_run(),true)
 	txt("3 MINUTOS   •   HORDA   •   CHEFE",0,1183,720,33,17,GOLD,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
-	txt("WASD / setas ou arraste para mover  ·  Espaço: esquiva",18,1221,684,38,17,MUTED,BODY,HORIZONTAL_ALIGNMENT_CENTER)
+	txt("Arraste para mover   ·   Toque em esquiva",18,1221,684,38,17,MUTED,BODY,HORIZONTAL_ALIGNMENT_CENTER)
 	refresh_gear()
 func refresh_gear()->void:
 	if menu_gear.is_empty(): return
@@ -167,7 +167,7 @@ func show_hud()->void:
 	joy_inner=panel(49,49,51,51,Color(.27,.61,.59,.7),Color(.7,.91,.85,.8),26,joy_outer)
 	txt("MOVER",54,1248,170,25,14,MUTED,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	dash_button=btn("ESQUIVA",510,1131,181,83,func():game.dash(),false,root,true)
-	txt("ESPAÇO",526,1217,149,26,14,MUTED,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	txt("ESPAÇO / TOQUE",510,1217,181,26,14,MUTED,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	btn("II",23,350,55,54,func():game.pause_run(),false,root,true)
 func set_hud(data:Dictionary)->void:
 	if current_screen!="hud":return
