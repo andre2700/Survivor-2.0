@@ -30,6 +30,7 @@ var objective:Label
 var menu_gear:Array[Button]=[]
 var menu_desc:Label
 var visual_btn:Button
+var hero_title:Label
 func _ready()->void:
 	root=Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -119,7 +120,7 @@ func show_menu()->void:
 	txt("VEILFALL",0,72,720,130,83,GOLD,TITLE,HORIZONTAL_ALIGNMENT_CENTER)
 	rect(180,203,360,1,Color("#ba9765"))
 	txt("A noite avança.",35,212,650,45,23,PALE,TITLE,HORIZONTAL_ALIGNMENT_CENTER)
-	txt("GUARDIÃO DO VÉU",30,695,660,51,30,PALE,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	hero_title=txt("AVENTUREIRO DA ALVORADA",30,695,660,51,28,PALE,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	txt("ARSENAL",36,752,240,35,17,GOLD,BOLD)
 	visual_btn=btn("",287,745,397,43,func():game.toggle_hero_visual(),false,root,true)
 	panel(28,798,664,262,Color(.055,.10,.13,.95),Color("#59665d"),16)
@@ -137,7 +138,8 @@ func show_menu()->void:
 	refresh_gear()
 func refresh_gear()->void:
 	if menu_gear.is_empty(): return
-	if is_instance_valid(visual_btn):visual_btn.text="NOVO MODELO  •  COMPARAR" if game.hero.generated_visual else "MODELO ANTERIOR  •  COMPARAR"
+	if is_instance_valid(visual_btn):visual_btn.text="ALVORADA  •  COMPARAR" if game.hero.generated_visual and not game.hero.legacy_guardian else ("GUARDIÃO  •  COMPARAR" if game.hero.legacy_guardian else "ORIGINAL  •  COMPARAR")
+	if is_instance_valid(hero_title):hero_title.text="AVENTUREIRO DA ALVORADA" if game.hero.generated_visual and not game.hero.legacy_guardian else "GUARDIÃO DO VÉU"
 	var choices=[["Aço lunar","Jade do Véu","Ouro crepuscular"],["Espada rúnica","Machado da guarda","Cajado de cristal"],["Capa esmeralda","Manto carmesim","Asas aurorais"]]
 	for i in range(3): menu_gear[i].text=choices[i][game.hero.loadout[i]]+"    ›"
 func show_hud()->void:

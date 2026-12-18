@@ -1,8 +1,13 @@
 extends Node3D
 class_name VeilHero
 const A=preload("res://art.gd")
+const ALVORADA=preload("res://assets/Alvorada_Mobile.glb")
 const GUARDIAN=preload("res://assets/Guardian_Mobile.glb")
 var generated_visual:=true
+var legacy_guardian:=false
+var dodge_anim_time:=0.
+var hit_anim_time:=0.
+var fallen:=false
 var guardian_scene:Node3D
 var guardian_skeleton:Skeleton3D
 var guardian_player:AnimationPlayer
@@ -193,6 +198,16 @@ func forge_weapon(g:Node3D,kind:int,tier:int)->void:
 		A.halo(g,Vector3(0,1.1,0),.85,Color(energy,.50))
 func select_visual(use_generated:bool)->void:
 	generated_visual=use_generated
+	legacy_guardian=false
+	build()
+func cycle_visual()->void:
+	if generated_visual and not legacy_guardian:
+		legacy_guardian=true
+	elif legacy_guardian:
+		generated_visual=false
+		legacy_guardian=false
+	else:
+		generated_visual=true
 	build()
 func attach_generated(bone:String,origin:Vector3,scale_factor:float)->Node3D:
 	var idx=guardian_skeleton.find_bone(bone)
@@ -205,7 +220,7 @@ func attach_generated(bone:String,origin:Vector3,scale_factor:float)->Node3D:
 	mount.transform=guardian_skeleton.get_bone_global_rest(idx).affine_inverse()*Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*scale_factor),origin)
 	return mount
 func build_generated(tier:int)->void:
-	guardian_scene=GUARDIAN.instantiate() as Node3D
+	guardian_scene=(GUARDIAN if legacy_guardian else ALVORADA).instantiate() as Node3D
 	rig.add_child(guardian_scene)
 	guardian_scene.scale=Vector3.ONE*2.0
 	guardian_skeleton=guardian_scene.find_child("Skeleton3D",true,false) as Skeleton3D
@@ -213,6 +228,7 @@ func build_generated(tier:int)->void:
 		guardian_skeleton=guardian_scene.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
 	guardian_player=guardian_scene.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
 	guardian_clip=""
+	reset_motion()
 	guardian_player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for clip in ["Idle","Run"]:
 		guardian_player.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
@@ -220,16 +236,16 @@ func build_generated(tier:int)->void:
 	var armor_mat=armor_mesh.get_active_material(0).duplicate() as StandardMaterial3D
 	armor_mat.albedo_color=[Color.WHITE,Color("#8edfd2"),Color("#e5b681")][tier]
 	armor_mesh.set_surface_override_material(0,armor_mat)
-	grip=attach_generated("Hand_R",Vector3(.240,.515,.014),.36)
+	grip=attach_generated("Hand_R",Vector3(.240,.515,.014) if legacy_guardian else Vector3(.396,.700,-.025),.36)
 	# Grip attachment follows the imported hand bone instead of a static prop.
 	forge_weapon(grip,int(loadout[1]),tier)
-	var shield=attach_generated("Forearm_L",Vector3(-.221,.588,.080),.30)
+	var shield=attach_generated("Forearm_L",Vector3(-.221,.588,.080) if legacy_guardian else Vector3(-.290,.700,.045),.30)
 	shield.rotation.z=-.1
 	A.plate(shield,Vector3.ZERO,[[-.22,.28],[0,.35],[.22,.28],[.23,-.03],[.13,-.22],[0,-.35],[-.13,-.22],[-.23,-.03]],.11,trim,.60,.15,.025)
 	A.plate(shield,Vector3(0,0,.09),[[-.18,.24],[0,.3],[.18,.24],[.19,-.02],[.11,-.19],[0,-.30],[-.11,-.19],[-.19,-.02]],.08,steel_dark,.55,.17,.04)
 	A.sphere(shield,Vector3(0,.03,.18),Vector3(.044,.07,.03),energy,0.,1.8)
 	cape=null;cape_end=null;wing_l=null;wing_r=null
-	torso=attach_generated("Chest",Vector3(0,.78,-.09),.46)
+	torso=attach_generated("Chest",Vector3(0,.78,-.09) if legacy_guardian else Vector3(0,.690,-.080),.46)
 	if loadout[2]<2:
 		cape=A.group(torso,Vector3.ZERO)
 		A.cloth(cape,Vector3.ZERO,.29,.52,cloth_color,.25,4.)
@@ -247,14 +263,20 @@ func build_generated(tier:int)->void:
 	guardian_clip="Idle"
 func animate_generated(dt:float,moving:bool,direction:Vector2,preview:bool)->void:
 	time+=dt
-	if direction.length_squared()>.02 and not preview:rotation.y=lerp_angle(rotation.y,atan2(direction.x,direction.y),minf(1.,dt*15.))
+	if direction.length_squared()>.02 and not preview and attack_time<=0. and dodge_anim_time<=0. and not fallen:
+		rotation.y=lerp_angle(rotation.y,atan2(direction.x,direction.y),minf(1.,dt*15.))
 	if preview:rotation.y=lerp_angle(rotation.y,sin(time*.55)*.75,dt*2.)
 	var desired="Strike" if attack_time>0. else ("Run" if moving else "Idle")
+	if not legacy_guardian:
+		if fallen:desired="Death"
+		elif dodge_anim_time>0.:desired="Dash"
+		elif hit_anim_time>0.:desired="Hit"
 	if guardian_clip!=desired:
-		guardian_clip=desired
-		guardian_player.play(desired,.075)
+		play_motion(desired,.075)
 	guardian_player.advance(dt)
 	attack_time=maxf(0.,attack_time-dt)
+	dodge_anim_time=maxf(0.,dodge_anim_time-dt)
+	hit_anim_time=maxf(0.,hit_anim_time-dt)
 	if is_instance_valid(cape):
 		cape.rotation.x=-.13-sin(time*4)*.075-(.49 if moving else 0.)
 		cape_end.rotation.x=sin(time*5+.55)*.13-(.17 if moving else 0.)
@@ -265,12 +287,41 @@ func animate_generated(dt:float,moving:bool,direction:Vector2,preview:bool)->voi
 		wing_r.rotation.z=-sin(time*3.4)*.1
 func outfit(armor:int,weapon:int,back:int)->void:
 	loadout=[armor,weapon,back];build()
+func reset_motion()->void:
+	attack_time=0.
+	hit_anim_time=0.
+	dodge_anim_time=0.
+	fallen=false
+	guardian_clip=""
+func play_motion(clip:String,blend:float=0.06)->void:
+	if not is_instance_valid(guardian_player) or not guardian_player.has_animation(clip):return
+	var duration:float={"Strike":.46,"Dash":.50,"Hit":.29,"Death":1.55}.get(clip,0.)
+	if legacy_guardian and clip=="Strike":duration=.36
+	var speed:=guardian_player.get_animation(clip).length/duration if duration>0. else 1.
+	guardian_clip=clip
+	guardian_player.play(clip,blend,speed)
 func strike()->void:
-	attack_time=.36
+	if fallen or dodge_anim_time>0. or hit_anim_time>0.:return
+	attack_time=.46 if generated_visual and not legacy_guardian else .36
 	if generated_visual and is_instance_valid(guardian_player):
-		guardian_clip="Strike"
-		guardian_player.stop()
-		guardian_player.play("Strike",.055)
+		guardian_player.stop(true)
+		play_motion("Strike",.055)
+func dodge(direction:Vector2)->void:
+	if not generated_visual or legacy_guardian or fallen:return
+	rotation.y=atan2(direction.x,direction.y)
+	dodge_anim_time=.50
+	attack_time=0.
+	hit_anim_time=0.
+	play_motion("Dash",.04)
+func react_hit()->void:
+	if not generated_visual or legacy_guardian or fallen or dodge_anim_time>0.:return
+	attack_time=0.
+	hit_anim_time=.29
+	play_motion("Hit",.04)
+func die()->void:
+	fallen=true
+	attack_time=0.
+	if generated_visual and not legacy_guardian:play_motion("Death",.08)
 func animate(dt:float,moving:bool,direction:Vector2,preview:=false)->void:
 	if generated_visual:
 		animate_generated(dt,moving,direction,preview)

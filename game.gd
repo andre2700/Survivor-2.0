@@ -146,7 +146,7 @@ func play_sound(id:String,vol:float=-17.)->void:
 			s.play()
 			return
 func toggle_hero_visual()->void:
-	hero.select_visual(not hero.generated_visual)
+	hero.cycle_visual()
 	ui.refresh_gear()
 func cycle_gear(index:int)->void:
 	var lo=hero.loadout.duplicate()
@@ -173,6 +173,7 @@ func clear_run()->void:
 	mouse_drag=false
 func return_menu()->void:
 	clear_run()
+	hero.reset_motion()
 	state="menu"
 	hero.position=Vector3.ZERO
 	hero.rotation.y=0
@@ -180,6 +181,7 @@ func return_menu()->void:
 	music.stop()
 func start_run()->void:
 	clear_run()
+	hero.reset_motion()
 	clock=0; max_hp=100.+hero.loadout[0]*10.;hp=max_hp; xp=0; level=1; kill_count=0
 	time_to_spawn=.40; hit_cd=0; attack_cd=.45; dodge_cd=0; dodge_time=0
 	damage_multiplier=1.12 if hero.loadout[2]==1 else 1.; attack_rate=1.; area=1.; run_speed=4.4 if hero.loadout[2]==0 else 4.1; magnet=2.4; nova_level=0; nova_cd=2.
@@ -237,6 +239,7 @@ func dash()->void:
 	dodge_dir=v.normalized() if v.length_squared()>.01 else facing.normalized()
 	dodge_cd=3.2 if hero.loadout[2]==2 else 4.
 	dodge_time=.24
+	hero.dodge(dodge_dir)
 	hit_cd=maxf(hit_cd,.36)
 	pulse(hero.position,Color(0.34,.90,.84,.58),1.65,.42)
 	play_sound("dash")
@@ -249,6 +252,10 @@ func _process(delta:float)->void:
 		camera.look_at(Vector3(0,.80,0))
 	elif state=="run":
 		tick(minf(delta,.05),movement())
+	elif state=="result" and result_delay>0.:
+		hero.animate(delta,false,Vector2.ZERO)
+		result_delay=maxf(0.,result_delay-delta)
+		if result_delay<=0.:ui.show_result(last_result,kill_count,clock,level)
 func tick(dt:float,move:Vector2)->void:
 	if state!="run":return
 	clock+=dt
@@ -384,6 +391,7 @@ func boss_ai(e:VeilEnemy,dt:float,dist:float)->void:
 	elif dist<1.15 and hit_cd<=0:damage_hero(e.damage*.7)
 func damage_hero(amount:float)->void:
 	hp=maxf(0,hp-amount)
+	if hp>0:hero.react_hit()
 	shake=.9
 	hit_cd=.62
 	pulse(hero.position,Color(1,.19,.13,.65),1.3,.25)
@@ -640,18 +648,36 @@ func update_effects(dt:float)->void:
 			f["node"].position+=f["velocity"]*dt
 			f["velocity"].y-=7.*dt
 			f["node"].scale=Vector3.ONE*(1.-ratio)
+var result_delay:=0.
 func finish(won:bool)->void:
 	if state=="result":return
 	state="result"
 	last_result=won
 	joystick=Vector2.ZERO
-	ui.show_result(won,kill_count,clock,level)
+	if not won:hero.die()
+	result_delay=1.55 if not won and hero.generated_visual and not hero.legacy_guardian and not testing else 0.
+	if result_delay<=0.:ui.show_result(won,kill_count,clock,level)
 	if not testing:music.stop()
 func self_test()->void:
-	assert(hero.generated_visual and hero.guardian_skeleton.get_bone_count()==19)
+	assert(hero.generated_visual and hero.guardian_skeleton.get_bone_count()==25)
 	assert(hero.guardian_player.has_animation("Idle") and hero.guardian_player.has_animation("Run") and hero.guardian_player.has_animation("Strike"))
 	hero.animate(.12,true,Vector2(0,1))
 	assert(hero.guardian_clip=="Run")
+	for clip in ["Idle","Run","Strike","Dash","Hit","Death"]:
+		assert(hero.guardian_player.has_animation(clip))
+	hero.dodge(Vector2(0,1))
+	assert(hero.guardian_clip=="Dash")
+	hero.animate(.51,true,Vector2(0,1))
+	hero.react_hit()
+	assert(hero.guardian_clip=="Hit")
+	hero.animate(.30,false,Vector2.ZERO)
+	hero.strike()
+	assert(hero.guardian_clip=="Strike")
+	hero.die()
+	assert(hero.guardian_clip=="Death")
+	hero.reset_motion()
+	hero.cycle_visual()
+	assert(hero.legacy_guardian and hero.guardian_skeleton.get_bone_count()==19)
 	hero.select_visual(false)
 	assert(not hero.generated_visual and is_instance_valid(hero.leg_l))
 	hero.select_visual(true)
