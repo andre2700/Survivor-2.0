@@ -209,13 +209,15 @@ func cycle_visual()->void:
 	else:
 		generated_visual=true
 	build()
-func attach_generated(bone:String,origin:Vector3,scale_factor:float)->Node3D:
+func attach_generated(slot:String,bone:String,origin:Vector3,scale_factor:float)->Node3D:
 	var idx=guardian_skeleton.find_bone(bone)
 	assert(idx>=0)
 	var socket=BoneAttachment3D.new()
+	socket.name=slot
 	socket.bone_name=bone
 	guardian_skeleton.add_child(socket)
 	var mount=Node3D.new()
+	mount.name="Mount"
 	socket.add_child(mount)
 	mount.transform=guardian_skeleton.get_bone_global_rest(idx).affine_inverse()*Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*scale_factor),origin)
 	return mount
@@ -236,16 +238,18 @@ func build_generated(tier:int)->void:
 	var armor_mat=armor_mesh.get_active_material(0).duplicate() as StandardMaterial3D
 	armor_mat.albedo_color=[Color.WHITE,Color("#8edfd2"),Color("#e5b681")][tier]
 	armor_mesh.set_surface_override_material(0,armor_mat)
-	grip=attach_generated("Hand_R",Vector3(.240,.515,.014) if legacy_guardian else Vector3(.396,.700,-.025),.36)
+	# Alvorada uses side names from the rig's +X/-X convention, not anatomical laterality.
+	# Quaternius Sword_Attack swings Hand_L. Keep the older Guardian's own attachments.
+	grip=attach_generated("WeaponSocket","Hand_R" if legacy_guardian else "Hand_L",Vector3(.240,.515,.014) if legacy_guardian else Vector3(-.396,.700,-.025),.36)
 	# Grip attachment follows the imported hand bone instead of a static prop.
 	forge_weapon(grip,int(loadout[1]),tier)
-	var shield=attach_generated("Forearm_L",Vector3(-.221,.588,.080) if legacy_guardian else Vector3(-.290,.700,.045),.30)
-	shield.rotation.z=-.1
+	var shield=attach_generated("ShieldSocket","Forearm_L" if legacy_guardian else "Forearm_R",Vector3(-.221,.588,.080) if legacy_guardian else Vector3(.290,.700,.045),.30)
+	shield.rotation.z=-.1 if legacy_guardian else .1
 	A.plate(shield,Vector3.ZERO,[[-.22,.28],[0,.35],[.22,.28],[.23,-.03],[.13,-.22],[0,-.35],[-.13,-.22],[-.23,-.03]],.11,trim,.60,.15,.025)
 	A.plate(shield,Vector3(0,0,.09),[[-.18,.24],[0,.3],[.18,.24],[.19,-.02],[.11,-.19],[0,-.30],[-.11,-.19],[-.19,-.02]],.08,steel_dark,.55,.17,.04)
 	A.sphere(shield,Vector3(0,.03,.18),Vector3(.044,.07,.03),energy,0.,1.8)
 	cape=null;cape_end=null;wing_l=null;wing_r=null
-	torso=attach_generated("Chest",Vector3(0,.78,-.09) if legacy_guardian else Vector3(0,.690,-.080),.46)
+	torso=attach_generated("BackSocket","Chest",Vector3(0,.78,-.09) if legacy_guardian else Vector3(0,.690,-.080),.46)
 	if loadout[2]<2:
 		cape=A.group(torso,Vector3.ZERO)
 		A.cloth(cape,Vector3.ZERO,.29,.52,cloth_color,.25,4.)

@@ -416,7 +416,7 @@ func auto_attack()->void:
 	hero.strike()
 	play_sound("strike",-22.)
 	var delta=e.position-hero.position
-	hero.rotation.y=atan2(delta.x,delta.z)
+	if hero.dodge_anim_time<=0.:hero.rotation.y=atan2(delta.x,delta.z)
 	var c=hero.energy
 	if weapon==2:
 		fire_bolt(e,24.*damage_multiplier)
@@ -673,11 +673,22 @@ func self_test()->void:
 	hero.animate(.30,false,Vector2.ZERO)
 	hero.strike()
 	assert(hero.guardian_clip=="Strike")
+	var weapon_socket=hero.guardian_skeleton.get_node("WeaponSocket") as BoneAttachment3D
+	var shield_socket=hero.guardian_skeleton.get_node("ShieldSocket") as BoneAttachment3D
+	assert(weapon_socket.bone_name=="Hand_L")
+	assert(shield_socket.bone_name=="Forearm_R")
+	# Mid-swing: the weapon hand advances, the shield arm retracts.
+	hero.guardian_player.seek(.767,true)
+	hero.guardian_skeleton.force_update_all_bone_transforms()
+	var weapon_hand=hero.guardian_skeleton.get_bone_global_pose(hero.guardian_skeleton.find_bone("Hand_L")).origin
+	var shield_hand=hero.guardian_skeleton.get_bone_global_pose(hero.guardian_skeleton.find_bone("Hand_R")).origin
+	assert(weapon_hand.z>shield_hand.z+.3)
 	hero.die()
 	assert(hero.guardian_clip=="Death")
 	hero.reset_motion()
 	hero.cycle_visual()
 	assert(hero.legacy_guardian and hero.guardian_skeleton.get_bone_count()==19)
+	assert(hero.guardian_skeleton.get_node("WeaponSocket").bone_name=="Hand_R")
 	hero.select_visual(false)
 	assert(not hero.generated_visual and is_instance_valid(hero.leg_l))
 	hero.select_visual(true)
