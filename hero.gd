@@ -2,6 +2,7 @@ extends Node3D
 class_name VeilHero
 const A=preload("res://art.gd")
 const ALVORADA=preload("res://assets/Alvorada_Mobile.glb")
+const PEITORAL_ALVORADA=preload("res://assets/Peitoral_Alvorada.glb")
 const GUARDIAN=preload("res://assets/Guardian_Mobile.glb")
 var generated_visual:=true
 var legacy_guardian:=false
@@ -12,6 +13,7 @@ var guardian_scene:Node3D
 var guardian_skeleton:Skeleton3D
 var guardian_player:AnimationPlayer
 var guardian_clip:=""
+var torso_equipment:MeshInstance3D
 var rig:Node3D
 var torso:Node3D
 var arm_l:Node3D
@@ -221,6 +223,27 @@ func attach_generated(slot:String,bone:String,origin:Vector3,scale_factor:float)
 	socket.add_child(mount)
 	mount.transform=guardian_skeleton.get_bone_global_rest(idx).affine_inverse()*Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*scale_factor),origin)
 	return mount
+# Independent skinned equipment, sharing the active body skeleton.
+func equip_torso(piece:PackedScene)->void:
+	if is_instance_valid(torso_equipment):
+		torso_equipment.get_parent().remove_child(torso_equipment)
+		torso_equipment.queue_free()
+	torso_equipment=null
+	if piece==null:return
+	var source=piece.instantiate()
+	var donor=source.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+	var mesh=source.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+	assert(mesh.skin!=null and donor.get_bone_count()==guardian_skeleton.get_bone_count())
+	for i in range(donor.get_bone_count()):
+		var idx=guardian_skeleton.find_bone(donor.get_bone_name(i))
+		assert(idx>=0 and donor.get_bone_global_rest(i).is_equal_approx(guardian_skeleton.get_bone_global_rest(idx)))
+	mesh.owner=null
+	mesh.get_parent().remove_child(mesh)
+	guardian_skeleton.add_child(mesh)
+	mesh.name="TorsoEquipment"
+	mesh.skeleton=mesh.get_path_to(guardian_skeleton)
+	torso_equipment=mesh
+	source.free()
 func build_generated(tier:int)->void:
 	guardian_scene=(GUARDIAN if legacy_guardian else ALVORADA).instantiate() as Node3D
 	rig.add_child(guardian_scene)
@@ -238,6 +261,8 @@ func build_generated(tier:int)->void:
 	var armor_mat=armor_mesh.get_active_material(0).duplicate() as StandardMaterial3D
 	armor_mat.albedo_color=[Color.WHITE,Color("#8edfd2"),Color("#e5b681")][tier]
 	armor_mesh.set_surface_override_material(0,armor_mat)
+	torso_equipment=null
+	if not legacy_guardian:equip_torso(PEITORAL_ALVORADA)
 	# Alvorada uses side names from the rig's +X/-X convention, not anatomical laterality.
 	# Quaternius Sword_Attack swings Hand_L. Keep the older Guardian's own attachments.
 	grip=attach_generated("WeaponSocket","Hand_R" if legacy_guardian else "Hand_L",Vector3(.240,.515,.014) if legacy_guardian else Vector3(-.396,.700,-.025),.36)

@@ -660,6 +660,13 @@ func finish(won:bool)->void:
 	if not testing:music.stop()
 func self_test()->void:
 	assert(hero.generated_visual and hero.guardian_skeleton.get_bone_count()==25)
+	assert(is_instance_valid(hero.torso_equipment))
+	assert(hero.torso_equipment.get_node(hero.torso_equipment.skeleton)==hero.guardian_skeleton)
+	assert(hero.guardian_scene.find_children("*","Skeleton3D",true,false).size()==1)
+	hero.equip_torso(null)
+	assert(hero.torso_equipment==null and not hero.guardian_skeleton.has_node("TorsoEquipment"))
+	hero.equip_torso(hero.PEITORAL_ALVORADA)
+	assert(is_instance_valid(hero.torso_equipment))
 	assert(hero.guardian_player.has_animation("Idle") and hero.guardian_player.has_animation("Run") and hero.guardian_player.has_animation("Strike"))
 	hero.animate(.12,true,Vector2(0,1))
 	assert(hero.guardian_clip=="Run")
