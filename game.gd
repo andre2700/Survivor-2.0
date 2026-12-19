@@ -661,6 +661,12 @@ func finish(won:bool)->void:
 func self_test()->void:
 	assert(hero.generated_visual and hero.guardian_skeleton.get_bone_count()==25)
 	assert(is_instance_valid(hero.torso_equipment))
+	assert(hero.modular_equipment.size()==9)
+	for name in ["Ombreira_R","Ombreira_L","Bracadeira_R","Bracadeira_L","Perneira_R","Perneira_L","Cinto_Tabardo","Espada","Escudo"]:
+		assert(hero.modular_equipment.has(name))
+		var part=hero.modular_equipment[name]
+		assert(part.skin!=null and part.get_node(part.skeleton)==hero.guardian_skeleton)
+	assert(hero.modular_equipment["Espada"].visible)
 	assert(hero.torso_equipment.get_node(hero.torso_equipment.skeleton)==hero.guardian_skeleton)
 	assert(hero.guardian_scene.find_children("*","Skeleton3D",true,false).size()==1)
 	hero.equip_torso(null)
@@ -695,6 +701,7 @@ func self_test()->void:
 	hero.reset_motion()
 	hero.cycle_visual()
 	assert(hero.legacy_guardian and hero.guardian_skeleton.get_bone_count()==19)
+	assert(hero.modular_equipment.is_empty())
 	assert(hero.guardian_skeleton.get_node("WeaponSocket").bone_name=="Hand_R")
 	hero.select_visual(false)
 	assert(not hero.generated_visual and is_instance_valid(hero.leg_l))
@@ -702,8 +709,10 @@ func self_test()->void:
 	# deterministic integration checks: arsenal, combat, loot, upgrade and boss victory path.
 	for i in range(3):hero.outfit(i,i,i)
 	assert(hero.loadout==[2,2,2])
+	assert(not hero.modular_equipment["Espada"].visible)
 	assert(is_instance_valid(hero.wing_l))
 	hero.outfit(0,0,0)
+	assert(hero.modular_equipment["Espada"].visible)
 	assert(is_instance_valid(hero.cape))
 	start_run()
 	var target=spawn_enemy(0,Vector3(0,0,2))
